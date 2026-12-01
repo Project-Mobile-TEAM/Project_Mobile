@@ -19,8 +19,8 @@
 | **TC-8.1.03** | Gỡ tin nhắn trong 24h & Thu hồi tệp Media | **PASS** | Gỡ tin chữ `id=170` (`Test go tin 0801`) & ảnh `id=171`: cả Bob & Charlie nhận `recalledAt`, mất `text`/`mediaUrl`; preview đổi thành `Message recalled`; FTS4 trả `No messages found` (`05..07-tc8103-*.png`) |
 | **TC-8.1.04** | Ràng buộc quyền & giới hạn 24h khi gỡ tin | **PASS** | Nhấn giữ tin người khác (`id=169` của Charlie) không hiện nút Recall, chỉ có Delete for me |
 | **TC-8.1.05** | Xóa tin nhắn ở phía bạn | **PASS** | Bob xóa phía mình tin `id=169`: biến mất trên Bob (`05-tc8103-recalled-room.png`), API phía Charlie vẫn còn nguyên `"Tin cua Charlie de test 08-01"` |
-| **TC-8.1.06** | Thả/đổi/bỏ 6 emoji & ReactionDetailsBottomSheet | *Pending* | |
-| **TC-8.1.07** | Dòng báo cảm xúc chưa xem ở danh sách chat (`❤️ Tên`) | *Pending* | |
+| **TC-8.1.06** | Thả/đổi/bỏ 6 emoji & ReactionDetailsBottomSheet | **PASS** | Thả/đổi emoji trên tin `id=172`; `ReactionDetailsBottomSheet` hiển thị `All (2)`, `❤️ (1)` (`Charlie Lê`), `😂 (1)` (`You`) (`09-tc8106-reaction-details.png`) |
+| **TC-8.1.07** | Dòng báo cảm xúc chưa xem ở danh sách chat (`❤️ Tên`) | **PASS** | Khi Bob ở ngoài phòng, hiện `❤️ Charlie Lê` + Notification (`08-tc8107-unseen-reaction-badge.png`); sau khi mở phòng và quay ra tự ẩn (`10-tc8107-reaction-badge-cleared.png`) |
 | **TC-8.1.08** | Cửa hàng Sticker & Đồng bộ theo tài khoản | *Pending* | |
 | **TC-8.1.09** | Bong bóng Sticker, lịch sử sau gỡ bộ & gửi Offline | *Pending* | |
 | **TC-8.1.10** | Notification 2 kênh & lọc theo ngữ cảnh phòng chat | *Pending* | |
