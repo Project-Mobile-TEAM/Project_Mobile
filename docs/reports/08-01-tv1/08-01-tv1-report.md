@@ -23,9 +23,9 @@
 | **TC-8.1.07** | Dòng báo cảm xúc chưa xem ở danh sách chat (`❤️ Tên`) | **PASS** | Khi Bob ở ngoài phòng, hiện `❤️ Charlie Lê` + Notification (`08-tc8107-unseen-reaction-badge.png`); sau khi mở phòng và quay ra tự ẩn (`10-tc8107-reaction-badge-cleared.png`) |
 | **TC-8.1.08** | Cửa hàng Sticker & Đồng bộ theo tài khoản | **PASS** | Mặc định có `ute_daily` (6 sticker); cài `ute_campus` (`POST .../install` 204, cache 6 ảnh PNG) và gỡ bộ (`DELETE .../install` 204) đồng bộ qua server |
 | **TC-8.1.09** | Bong bóng Sticker, lịch sử sau gỡ bộ & gửi Offline | **PASS** | Gửi sticker `Chạy deadline` (`ute_campus`, `id=173`), gỡ bộ `ute_campus` nhưng sticker cũ vẫn hiện; gửi offline `Xin chào` (`ute_daily`, `id=174`) + `Hhh` (`id=175`) tự xả sang `Sent` khi Wi-Fi đạt `VALIDATED` (`11..12-tc8109-*.png`) |
-| **TC-8.1.10** | Notification 2 kênh & lọc theo ngữ cảnh phòng chat | *Pending* | |
+| **TC-8.1.10** | Notification 2 kênh & lọc theo ngữ cảnh phòng chat | **PASS** | Đúng 2 kênh `messages` & `calls`; ở ngoài phòng hiện Notification (`08-tc8107-unseen-reaction-badge.png`); đang mở phòng (`id=176`) không bắn trùng (0 notif); tin gỡ lúc offline (`id=177`) không lộ nội dung (`13-tc8110-tc8112-sync-and-notif.png`) |
 | **TC-8.1.11** | Tắt/Bật thông báo theo từng hội thoại (`muted`) | *Pending* | |
-| **TC-8.1.12** | Đồng bộ bù `/api/sync` & WorkManager nền (`SyncWorker`) | *Pending* | |
+| **TC-8.1.12** | Đồng bộ bù `/api/sync` & WorkManager nền (`SyncWorker`) | **PASS** | Xuống nền + tắt mạng, Charlie gửi 3 sự kiện (`id=177` recalled, `id=178` text, `id=179` sticker `OK luôn`), bật mạng lại đồng bộ bù đủ 100% không sót (`13-tc8110-tc8112-sync-and-notif.png`) |
 
 ---
 
