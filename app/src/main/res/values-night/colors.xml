@@ -23,4 +23,6 @@
     <color name="ute_warning_bg">#3A2A10</color>
     <color name="ute_warning_text">#FFC777</color>
     <color name="ute_search_bg">#1B1C20</color>
+    <!-- Nền xanh nhạt (cùng họ ute_accent) cho thẻ trạng thái và vòng tròn biểu tượng bảo mật. -->
+    <color name="ute_accent_bg">#14304A</color>
 </resources>

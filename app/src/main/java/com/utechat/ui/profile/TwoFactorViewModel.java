@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.ViewModelInitializer;
 import com.utechat.data.repository.AuthRepository;
 import com.utechat.data.repository.AuthResult;
 import com.utechat.data.repository.TwoFactorSetup;
+import com.utechat.data.repository.TwoFactorStatus;
 import com.utechat.di.Injection;
 import java.util.List;
 
@@ -32,18 +33,22 @@ public class TwoFactorViewModel extends ViewModel {
     private final MutableLiveData<Step> step = new MutableLiveData<>(Step.LOADING);
     private TwoFactorSetup setup;
     private List<String> backupCodes;
+    // Số mã dự phòng còn dùng được (hiện ở trạng thái ON); cập nhật khi tải trạng thái hoặc khi vừa tạo bộ mới.
+    private int backupCodesRemaining;
 
     public TwoFactorViewModel(AuthRepository repository) { this.repository = repository; }
 
     public LiveData<Step> getStep() { return step; }
     public TwoFactorSetup getSetup() { return setup; }
     public List<String> getBackupCodes() { return backupCodes; }
+    public int getBackupCodesRemaining() { return backupCodesRemaining; }
 
     /** Hỏi server đang bật hay tắt; Fragment phải observe kết quả để bước được cập nhật. */
-    public LiveData<AuthResult<Boolean>> load() {
+    public LiveData<AuthResult<TwoFactorStatus>> load() {
         step.setValue(Step.LOADING);
-        return Transformations.map(repository.getTwoFactorEnabled(), r -> {
-            step.setValue(!r.isSuccess() ? Step.ERROR : r.data ? Step.ON : Step.OFF);
+        return Transformations.map(repository.getTwoFactorStatus(), r -> {
+            if (r.isSuccess()) backupCodesRemaining = r.data.backupCodesRemaining;
+            step.setValue(!r.isSuccess() ? Step.ERROR : r.data.enabled ? Step.ON : Step.OFF);
             return r;
         });
     }
@@ -57,7 +62,18 @@ public class TwoFactorViewModel extends ViewModel {
 
     public LiveData<AuthResult<List<String>>> enable(String code) {
         return Transformations.map(repository.enableTwoFactor(code), r -> {
-            if (r.isSuccess()) { backupCodes = r.data; setup = null; step.setValue(Step.CODES); }
+            if (r.isSuccess()) { backupCodes = r.data; backupCodesRemaining = r.data.size(); setup = null; step.setValue(Step.CODES); }
+            return r;
+        });
+    }
+
+    /**
+     * Tạo lại bộ mã dự phòng (cần mật khẩu). Thành công thì tái dùng bước CODES (hiện bộ mới một lần + nút sao chép),
+     * bộ cũ đã bị server vô hiệu nên không còn dùng được.
+     */
+    public LiveData<AuthResult<List<String>>> regenerateBackupCodes(String password) {
+        return Transformations.map(repository.regenerateBackupCodes(password), r -> {
+            if (r.isSuccess()) { backupCodes = r.data; backupCodesRemaining = r.data.size(); step.setValue(Step.CODES); }
             return r;
         });
     }

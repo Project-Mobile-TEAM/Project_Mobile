@@ -51,8 +51,11 @@ public interface AuthRepository {
     LiveData<AuthResult<Boolean>> deleteAccount(String password);
     // Đăng nhập lại trong 15 ngày chờ và chọn giữ tài khoản (POST /me/cancel-deletion).
     LiveData<AuthResult<Boolean>> cancelDeletion();
-    // 2FA TOTP (F-05, F-06): trạng thái bật/tắt.
-    LiveData<AuthResult<Boolean>> getTwoFactorEnabled();
+    // 2FA TOTP (F-05, F-06): trạng thái bật/tắt kèm số mã dự phòng còn lại.
+    LiveData<AuthResult<TwoFactorStatus>> getTwoFactorStatus();
+    // Tạo lại bộ 8 mã dự phòng (cần mật khẩu, 2FA đang bật); bộ cũ bị vô hiệu, bộ mới chỉ hiện một lần;
+    // lỗi BAD_CREDENTIALS, TWO_FACTOR_NOT_ENABLED.
+    LiveData<AuthResult<List<String>>> regenerateBackupCodes(String password);
     // Bước 1: nhập lại mật khẩu, nhận khoá bí mật và đường dẫn otpauth://; lỗi BAD_CREDENTIALS, TWO_FACTOR_ALREADY_ENABLED.
     LiveData<AuthResult<TwoFactorSetup>> setupTwoFactor(String password);
     // Bước 2: nhập thử một mã, đúng thì bật và trả 8 mã dự phòng (chỉ hiện một lần); lỗi CODE_INVALID.
