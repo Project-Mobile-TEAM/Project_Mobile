@@ -21,8 +21,8 @@
 | **TC-8.1.05** | Xóa tin nhắn ở phía bạn | **PASS** | Bob xóa phía mình tin `id=169`: biến mất trên Bob (`05-tc8103-recalled-room.png`), API phía Charlie vẫn còn nguyên `"Tin cua Charlie de test 08-01"` |
 | **TC-8.1.06** | Thả/đổi/bỏ 6 emoji & ReactionDetailsBottomSheet | **PASS** | Thả/đổi emoji trên tin `id=172`; `ReactionDetailsBottomSheet` hiển thị `All (2)`, `❤️ (1)` (`Charlie Lê`), `😂 (1)` (`You`) (`09-tc8106-reaction-details.png`) |
 | **TC-8.1.07** | Dòng báo cảm xúc chưa xem ở danh sách chat (`❤️ Tên`) | **PASS** | Khi Bob ở ngoài phòng, hiện `❤️ Charlie Lê` + Notification (`08-tc8107-unseen-reaction-badge.png`); sau khi mở phòng và quay ra tự ẩn (`10-tc8107-reaction-badge-cleared.png`) |
-| **TC-8.1.08** | Cửa hàng Sticker & Đồng bộ theo tài khoản | *Pending* | |
-| **TC-8.1.09** | Bong bóng Sticker, lịch sử sau gỡ bộ & gửi Offline | *Pending* | |
+| **TC-8.1.08** | Cửa hàng Sticker & Đồng bộ theo tài khoản | **PASS** | Mặc định có `ute_daily` (6 sticker); cài `ute_campus` (`POST .../install` 204, cache 6 ảnh PNG) và gỡ bộ (`DELETE .../install` 204) đồng bộ qua server |
+| **TC-8.1.09** | Bong bóng Sticker, lịch sử sau gỡ bộ & gửi Offline | **PASS** | Gửi sticker `Chạy deadline` (`ute_campus`, `id=173`), gỡ bộ `ute_campus` nhưng sticker cũ vẫn hiện; gửi offline `Xin chào` (`ute_daily`, `id=174`) + `Hhh` (`id=175`) tự xả sang `Sent` khi Wi-Fi đạt `VALIDATED` (`11..12-tc8109-*.png`) |
 | **TC-8.1.10** | Notification 2 kênh & lọc theo ngữ cảnh phòng chat | *Pending* | |
 | **TC-8.1.11** | Tắt/Bật thông báo theo từng hội thoại (`muted`) | *Pending* | |
 | **TC-8.1.12** | Đồng bộ bù `/api/sync` & WorkManager nền (`SyncWorker`) | *Pending* | |
