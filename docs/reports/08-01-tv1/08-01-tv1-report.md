@@ -16,9 +16,9 @@
 | :--- | :--- | :---: | :--- |
 | **TC-8.1.01** | Supabase V9, RLS, Health Readiness & Room v4 | **PASS** | `/api/health` & `/api/health/ready` 200; Flyway `V1,V3..V9` ok; 5 bảng Phase 7 bật RLS; `ute_daily` (6) & `ute_campus` (6); Room v4 mở không crash (`01-tc8101-room-v4-ready.png`) |
 | **TC-8.1.02** | Bottom Nav 3 tab, xoay màn hình & Cô lập phiên (A → B) | **IN PROGRESS** | Đã PASS 3 tab + xoay ngang/dọc (`02..04-tc8102-*.png`); sẽ chốt vế đổi tài khoản sau khi tích đủ cache/notification/reaction của Bob |
-| **TC-8.1.03** | Gỡ tin nhắn trong 24h & Thu hồi tệp Media | *Pending* | |
-| **TC-8.1.04** | Ràng buộc quyền & giới hạn 24h khi gỡ tin | *Pending* | |
-| **TC-8.1.05** | Xóa tin nhắn ở phía bạn | *Pending* | |
+| **TC-8.1.03** | Gỡ tin nhắn trong 24h & Thu hồi tệp Media | **PASS** | Gỡ tin chữ `id=170` (`Test go tin 0801`) & ảnh `id=171`: cả Bob & Charlie nhận `recalledAt`, mất `text`/`mediaUrl`; preview đổi thành `Message recalled`; FTS4 trả `No messages found` (`05..07-tc8103-*.png`) |
+| **TC-8.1.04** | Ràng buộc quyền & giới hạn 24h khi gỡ tin | **PASS** | Nhấn giữ tin người khác (`id=169` của Charlie) không hiện nút Recall, chỉ có Delete for me |
+| **TC-8.1.05** | Xóa tin nhắn ở phía bạn | **PASS** | Bob xóa phía mình tin `id=169`: biến mất trên Bob (`05-tc8103-recalled-room.png`), API phía Charlie vẫn còn nguyên `"Tin cua Charlie de test 08-01"` |
 | **TC-8.1.06** | Thả/đổi/bỏ 6 emoji & ReactionDetailsBottomSheet | *Pending* | |
 | **TC-8.1.07** | Dòng báo cảm xúc chưa xem ở danh sách chat (`❤️ Tên`) | *Pending* | |
 | **TC-8.1.08** | Cửa hàng Sticker & Đồng bộ theo tài khoản | *Pending* | |
