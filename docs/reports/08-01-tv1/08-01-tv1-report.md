@@ -1,0 +1,44 @@
+# Báo cáo kiểm thử chức năng Plan 08-01 (TV1 — Nền tảng, Phase 7 & Notifications/Muted/Sync)
+
+- **Ngày thực hiện:** 2026-12-01
+- **Nhánh kiểm thử:** `test/phase-8-01-tv1` (tách từ `main` tại commit `bdb3f20`)
+- **Môi trường:** Backend Spring Boot 3.3.5 (`localhost:8080`, profile `dev`, PostgreSQL Supabase V9) + Android Emulator `Medium Phone API 37.0` (`-PuseFakeData=false`)
+- **Cặp tài khoản kiểm thử:**
+  - **Máy A (Emulator):** Bob Trần (`+84902222222`, `22222222-2222-2222-2222-222222222222`)
+  - **Máy B (API thật qua Backend):** Charlie Lê (`+84903333333`, `33333333-3333-3333-3333-333333333333`)
+  - **Hội thoại 1-1 Bob ↔ Charlie:** `1fc90913-e957-43be-bab7-2c085e3d8789`
+
+---
+
+## Bảng tổng hợp kết quả (`TC-8.1.01` → `TC-8.1.12`)
+
+| Mã TC | Nội dung | Trạng thái | Ghi chú / Ảnh chứng minh |
+| :--- | :--- | :---: | :--- |
+| **TC-8.1.01** | Supabase V9, RLS, Health Readiness & Room v4 | **PASS** | `/api/health` & `/api/health/ready` 200; Flyway `V1,V3..V9` ok; 5 bảng Phase 7 bật RLS; `ute_daily` (6) & `ute_campus` (6); Room v4 mở không crash (`01-tc8101-room-v4-ready.png`) |
+| **TC-8.1.02** | Bottom Nav 3 tab, xoay màn hình & Cô lập phiên (A → B) | **IN PROGRESS** | Đã PASS 3 tab + xoay ngang/dọc (`02..04-tc8102-*.png`); sẽ chốt vế đổi tài khoản sau khi tích đủ cache/notification/reaction của Bob |
+| **TC-8.1.03** | Gỡ tin nhắn trong 24h & Thu hồi tệp Media | *Pending* | |
+| **TC-8.1.04** | Ràng buộc quyền & giới hạn 24h khi gỡ tin | *Pending* | |
+| **TC-8.1.05** | Xóa tin nhắn ở phía bạn | *Pending* | |
+| **TC-8.1.06** | Thả/đổi/bỏ 6 emoji & ReactionDetailsBottomSheet | *Pending* | |
+| **TC-8.1.07** | Dòng báo cảm xúc chưa xem ở danh sách chat (`❤️ Tên`) | *Pending* | |
+| **TC-8.1.08** | Cửa hàng Sticker & Đồng bộ theo tài khoản | *Pending* | |
+| **TC-8.1.09** | Bong bóng Sticker, lịch sử sau gỡ bộ & gửi Offline | *Pending* | |
+| **TC-8.1.10** | Notification 2 kênh & lọc theo ngữ cảnh phòng chat | *Pending* | |
+| **TC-8.1.11** | Tắt/Bật thông báo theo từng hội thoại (`muted`) | *Pending* | |
+| **TC-8.1.12** | Đồng bộ bù `/api/sync` & WorkManager nền (`SyncWorker`) | *Pending* | |
+
+---
+
+## Nhật ký chi tiết
+
+### Phần A — Nền tảng Phase 1–2 & Cô lập phiên
+- **TC-8.1.01 (PASS):**
+  - `GET /api/health` → `200 {"status":"UP"}`
+  - `GET /api/health/ready` → `200 {"status":"UP","database":"CONNECTED"}`
+  - `flyway_schema_history`: `V1, V3, V4, V5, V6, V7, V8, V9` đều `success=true`.
+  - RLS (`relrowsecurity=true`): `message_deletions`, `message_reactions`, `sticker_packs`, `stickers`, `user_sticker_packs`.
+  - Sticker seed: `ute_daily` (`is_default=true`, 6 stickers), `ute_campus` (`is_default=false`, 6 stickers).
+  - App Android mở thẳng lên danh sách chat với Room v4, không crash (`01-tc8101-room-v4-ready.png`).
+- **TC-8.1.02 (Part 1 PASS — 3 tab & xoay màn hình):**
+  - Chuyển mượt giữa `Chats`, `Friends`, `Profile` (`02-tc8102-tab-friends.png`, `03-tc8102-tab-profile.png`).
+  - Xoay ngang/dọc không crash, PID giữ nguyên (`04-tc8102-landscape.png`).
