@@ -31,6 +31,8 @@ public interface AuthApi {
     @POST("api/account/2fa/setup") Call<TwoFactorSetupResponse> twoFactorSetup(@Body TwoFactorSetupRequest body);
     @POST("api/account/2fa/enable") Call<BackupCodesResponse> twoFactorEnable(@Body TwoFactorEnableRequest body);
     @POST("api/account/2fa/disable") Call<Void> twoFactorDisable(@Body TwoFactorDisableRequest body);
+    // Tạo lại bộ mã dự phòng (cần mật khẩu); bộ cũ bị vô hiệu, bộ mới chỉ trả về một lần.
+    @POST("api/account/2fa/backup-codes") Call<BackupCodesResponse> twoFactorBackupCodes(@Body TwoFactorBackupCodesRequest body);
     @GET("api/account/devices") Call<List<DeviceDto>> devices();
     @DELETE("api/account/devices/{id}") Call<Void> revokeDevice(@Path("id") String id);
 }

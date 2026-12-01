@@ -27,7 +27,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class TwoFactorService {
-    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Bỏ ký tự dễ nhầm: I, O, 0, 1.
+    // Mã dự phòng chỉ gồm chữ số 0-9 (dạng 1234-5678), dễ đọc và nhập bằng bàn phím số; 10^8 khả năng mỗi mã,
+    // cộng thêm khoá chống dò (ThrottleService) nên vẫn đủ an toàn. Mã chữ+số cũ đã cấp vẫn dùng được cho tới khi tạo bộ mới.
+    private static final String ALPHABET = "0123456789";
     private static final int BACKUP_COUNT = 8, BACKUP_LENGTH = 8;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -86,7 +88,30 @@ public class TwoFactorService {
     }
 
     private List<String> confirm(UUID userId, long step) {
+        // Đánh dấu 2FA đã bật và ghi nhịp TOTP vừa dùng để mã đó không dùng lại được.
         jdbc.update("UPDATE totp_credentials SET confirmed_at = now(), last_used_step = ? WHERE user_id = ?", step, userId);
+        return generateBackupCodes(userId);
+    }
+
+    /** Số mã dự phòng chưa dùng của người dùng (hiện ở màn 2FA để họ biết khi nào nên tạo bộ mới). */
+    public int backupCodesRemaining(UUID userId) {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM backup_codes WHERE user_id = ? AND used_at IS NULL", Integer.class, userId);
+        return n == null ? 0 : n;
+    }
+
+    /**
+     * Tạo lại bộ mã dự phòng (giống "Lấy mã mới" của Facebook): phải nhập lại mật khẩu và 2FA đang bật.
+     * Bộ cũ bị xoá hẳn nên mã cũ không còn dùng được; bộ mới chỉ trả về đúng một lần này.
+     */
+    public List<String> regenerateBackupCodes(AuthenticatedActor actor, String password) {
+        account.requirePassword(actor.userId(), password);
+        if (!isEnabled(actor.userId())) throw new ApiException(HttpStatus.CONFLICT, "TWO_FACTOR_NOT_ENABLED", "2FA is not enabled");
+        // Xoá bộ cũ và chèn bộ mới trong cùng một transaction để không bao giờ rơi vào trạng thái "không còn mã nào".
+        return tx.execute(st -> generateBackupCodes(actor.userId()));
+    }
+
+    /** Xoá mã cũ, sinh 8 mã mới gồm 8 chữ số dạng 1234-5678, chỉ lưu bản băm SHA-256; trả mã gốc để hiện cho người dùng một lần. */
+    private List<String> generateBackupCodes(UUID userId) {
         jdbc.update("DELETE FROM backup_codes WHERE user_id = ?", userId);
         List<String> codes = new ArrayList<>();
         for (int i = 0; i < BACKUP_COUNT; i++) {
@@ -109,10 +134,10 @@ public class TwoFactorService {
         });
     }
 
-    /** Mã TOTP 6 số hoặc mã dự phòng (có hoặc không có dấu gạch). Sai thì ghi một lần sai và ném 400 CODE_INVALID; đang bị khoá thì 423. */
+    /** Mã TOTP 6 số hoặc mã dự phòng (có hoặc không có dấu gạch/khoảng trắng). Sai thì ghi một lần sai và ném 400 CODE_INVALID; đang bị khoá thì 423. */
     public void requireValidCode(UUID userId, String phone, String deviceHash, String code) {
         throttle.check("TWO_FACTOR", phone, deviceHash);
-        if (code == null || !consume(userId, code.trim().toUpperCase().replace("-", ""))) {
+        if (code == null || !consume(userId, code.trim().toUpperCase().replace("-", "").replace(" ", ""))) {
             throttle.fail("TWO_FACTOR", phone, deviceHash);
             throw invalid();
         }
