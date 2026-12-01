@@ -54,7 +54,16 @@ public class AccountController {
 
     @GetMapping("/account/2fa")
     public TwoFactorStatusResponse twoFactorStatus(@AuthenticationPrincipal AuthenticatedActor actor) {
-        return new TwoFactorStatusResponse(twoFactor.isEnabled(actor.userId()));
+        boolean enabled = twoFactor.isEnabled(actor.userId());
+        // 2FA tắt thì không còn mã dự phòng để đếm.
+        return new TwoFactorStatusResponse(enabled, enabled ? twoFactor.backupCodesRemaining(actor.userId()) : 0);
+    }
+
+    /** Tạo lại bộ 8 mã dự phòng (cần mật khẩu); bộ cũ bị vô hiệu ngay, bộ mới chỉ trả về một lần. */
+    @PostMapping("/account/2fa/backup-codes")
+    public BackupCodesResponse twoFactorBackupCodes(@AuthenticationPrincipal AuthenticatedActor actor,
+            @RequestBody TwoFactorBackupCodesRequest r) {
+        return new BackupCodesResponse(twoFactor.regenerateBackupCodes(actor, r.password()));
     }
 
     @PostMapping("/account/2fa/setup")

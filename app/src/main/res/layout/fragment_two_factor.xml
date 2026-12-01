@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bật/tắt 2FA: một màn, năm khối chỉ hiện một khối tuỳ bước (xem TwoFactorViewModel.Step). -->
+<!--
+    Màn Xác thực hai lớp (2FA): một màn, năm khối chỉ hiện một khối tuỳ bước (xem TwoFactorViewModel.Step).
+    Nguyên tắc thiết kế: mỗi khối chỉ có MỘT hành động chính; hành động nhạy cảm (lấy mã mới, tắt 2FA)
+    nằm trong hộp thoại xác nhận nên không lặp ô mật khẩu trên màn chính. Mọi màu lấy từ thuộc tính theme (sáng/tối đều đọc rõ).
+-->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
@@ -24,6 +28,7 @@
             <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:indeterminate="true" />
 
+            <!-- ===== Lỗi mạng: thông báo + nút thử lại ===== -->
             <LinearLayout android:id="@+id/sec_error" android:visibility="gone"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -33,13 +38,26 @@
                     android:layout_marginTop="12dp" android:text="@string/profile_two_factor_retry" />
             </LinearLayout>
 
+            <!-- ===== 2FA đang TẮT: giải thích lợi ích rồi xin mật khẩu để bắt đầu ===== -->
             <LinearLayout android:id="@+id/sec_off" android:visibility="gone"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <!-- Biểu tượng khiên trong vòng tròn nền nhạt: nhận diện tính năng bảo mật. -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="64dp" android:layout_height="64dp" app:cardCornerRadius="32dp"
+                    app:cardElevation="0dp" app:cardBackgroundColor="@color/ute_accent_bg" app:strokeWidth="0dp">
+                    <ImageView android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center"
+                        android:importantForAccessibility="no" android:src="@drawable/ic_shield"
+                        app:tint="@color/ute_accent" />
+                </com.google.android.material.card.MaterialCardView>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/profile_two_factor_off_desc" android:textAppearance="?attr/textAppearanceBodyMedium" />
+                    android:layout_marginTop="16dp" android:text="@string/profile_two_factor_off_title"
+                    android:textAppearance="?attr/textAppearanceTitleLarge" android:textColor="@color/ute_text" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/profile_two_factor_off_desc"
+                    android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="@color/ute_text_secondary" />
                 <com.google.android.material.textfield.TextInputLayout android:id="@+id/til_setup_password"
                     style="@style/Widget.UTEChat.InputLayout" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:hint="@string/profile_current_password"
+                    android:layout_marginTop="24dp" android:hint="@string/profile_current_password"
                     app:endIconMode="password_toggle" app:endIconDrawable="@drawable/ic_password_toggle">
                     <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_setup_password"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -50,22 +68,63 @@
                     android:layout_marginTop="16dp" android:text="@string/profile_two_factor_enable" />
             </LinearLayout>
 
+            <!-- ===== Đang THIẾT LẬP: hai bước đánh số rõ ràng ===== -->
             <LinearLayout android:id="@+id/sec_setup" android:visibility="gone"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+                <!-- Bước 1: thêm khoá vào ứng dụng xác thực (quét QR, sao chép khoá hoặc mở bằng ứng dụng). -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:orientation="horizontal">
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="28dp" android:layout_height="28dp" app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp" app:cardBackgroundColor="@color/ute_accent" app:strokeWidth="0dp">
+                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
+                            android:gravity="center" android:text="1" android:importantForAccessibility="no"
+                            android:textAppearance="?attr/textAppearanceLabelLarge" android:textColor="@color/ute_on_accent" />
+                    </com.google.android.material.card.MaterialCardView>
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginStart="12dp" android:text="@string/profile_two_factor_step1"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" android:textColor="@color/ute_text" />
+                </LinearLayout>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/profile_two_factor_setup_desc" android:textAppearance="?attr/textAppearanceBodyMedium" />
-                <ImageView android:id="@+id/iv_qr" android:layout_width="220dp" android:layout_height="220dp"
-                    android:layout_gravity="center_horizontal" android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp" android:text="@string/profile_two_factor_setup_desc"
+                    android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="@color/ute_text_secondary" />
+                <!-- QR luôn đen trên nền trắng để ứng dụng xác thực quét được cả ở chế độ tối. -->
+                <ImageView android:id="@+id/iv_qr" android:layout_width="200dp" android:layout_height="200dp"
+                    android:layout_gravity="center_horizontal" android:layout_marginTop="16dp"
                     android:background="#FFFFFF" android:padding="8dp" android:contentDescription="@string/profile_two_factor_qr_desc" />
-                <TextView android:id="@+id/tv_secret" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" android:textIsSelectable="true" android:fontFamily="monospace"
-                    android:textSize="18sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btn_open_app"
+                <!-- Khoá nhập tay: hộp tông nền nhạt, chữ đơn cách; nút sao chép nằm ngay dưới. -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                    app:cardCornerRadius="12dp" app:cardElevation="0dp" app:strokeWidth="0dp"
+                    app:cardBackgroundColor="@color/ute_avatar_bg">
+                    <TextView android:id="@+id/tv_secret" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:padding="16dp" android:gravity="center" android:textIsSelectable="true"
+                        android:fontFamily="monospace" android:textSize="16sp" android:textStyle="bold"
+                        android:textColor="@color/ute_text" />
+                </com.google.android.material.card.MaterialCardView>
+                <!-- Nút sao chép khoá để dán vào ứng dụng xác thực khi không quét được QR. -->
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_copy_key"
                     style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" android:text="@string/profile_two_factor_open_app" />
+                    android:layout_marginTop="12dp" android:text="@string/profile_two_factor_copy_key" />
+
+                <!-- Bước 2: nhập mã 6 số do ứng dụng xác thực sinh ra để xác nhận đã thêm đúng. -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="32dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="28dp" android:layout_height="28dp" app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp" app:cardBackgroundColor="@color/ute_accent" app:strokeWidth="0dp">
+                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
+                            android:gravity="center" android:text="2" android:importantForAccessibility="no"
+                            android:textAppearance="?attr/textAppearanceLabelLarge" android:textColor="@color/ute_on_accent" />
+                    </com.google.android.material.card.MaterialCardView>
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginStart="12dp" android:text="@string/profile_two_factor_step2"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" android:textColor="@color/ute_text" />
+                </LinearLayout>
                 <com.google.android.material.textfield.TextInputLayout android:id="@+id/til_enable_code"
                     style="@style/Widget.UTEChat.InputLayout" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:hint="@string/auth_two_factor_code">
+                    android:layout_marginTop="12dp" android:hint="@string/auth_two_factor_code">
                     <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_enable_code"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:inputType="number" android:maxLength="6" android:importantForAutofill="no" />
@@ -75,43 +134,117 @@
                     android:layout_marginTop="16dp" android:text="@string/auth_two_factor_confirm" />
             </LinearLayout>
 
+            <!-- ===== Hiện bộ MÃ DỰ PHÒNG (một lần): khung cảnh báo + lưới mã + sao chép + xác nhận đã lưu ===== -->
             <LinearLayout android:id="@+id/sec_codes" android:visibility="gone"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/profile_two_factor_codes_desc" android:textAppearance="?attr/textAppearanceBodyMedium" />
-                <TextView android:id="@+id/tv_codes" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" android:textIsSelectable="true" android:fontFamily="monospace"
-                    android:textSize="18sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface" />
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    app:cardCornerRadius="12dp" app:cardElevation="0dp" app:strokeWidth="0dp"
+                    app:cardBackgroundColor="@color/ute_warning_bg">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:padding="16dp">
+                        <ImageView android:layout_width="24dp" android:layout_height="24dp"
+                            android:importantForAccessibility="no" android:src="@drawable/ic_warning"
+                            app:tint="@color/ute_warning_text" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:layout_marginStart="12dp" android:orientation="vertical">
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/profile_two_factor_codes_title"
+                                android:textAppearance="?attr/textAppearanceTitleMedium" android:textColor="@color/ute_warning_text" />
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp" android:text="@string/profile_two_factor_codes_desc"
+                                android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="@color/ute_warning_text" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <!-- Mã xếp hai cột, chữ đơn cách đủ lớn để chép tay không nhầm; Fragment ghép từng cặp mã vào mỗi dòng. -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                    app:cardCornerRadius="12dp" app:cardElevation="0dp" app:strokeWidth="0dp"
+                    app:cardBackgroundColor="@color/ute_avatar_bg">
+                    <TextView android:id="@+id/tv_codes" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:padding="20dp" android:gravity="center" android:textIsSelectable="true"
+                        android:fontFamily="monospace" android:textSize="18sp" android:textStyle="bold"
+                        android:lineSpacingMultiplier="1.35" android:textColor="@color/ute_text" />
+                </com.google.android.material.card.MaterialCardView>
                 <com.google.android.material.button.MaterialButton android:id="@+id/btn_copy_codes"
                     style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" android:text="@string/profile_two_factor_copy" />
+                    android:layout_marginTop="16dp" android:text="@string/profile_two_factor_copy" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btn_codes_done"
                     style="@style/Widget.UTEChat.PrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="12dp" android:text="@string/profile_two_factor_saved" />
             </LinearLayout>
 
+            <!-- ===== 2FA đang BẬT: thẻ trạng thái, hàng "Mã dự phòng", rồi vùng nguy hiểm (tắt 2FA) ở cuối ===== -->
             <LinearLayout android:id="@+id/sec_on" android:visibility="gone"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+                <!-- Thẻ trạng thái: khiên + "đang bật" để người dùng thấy ngay tài khoản đang được bảo vệ. -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeWidth="0dp"
+                    app:cardBackgroundColor="@color/ute_accent_bg">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:gravity="center_vertical" android:orientation="horizontal" android:padding="16dp">
+                        <ImageView android:layout_width="32dp" android:layout_height="32dp"
+                            android:importantForAccessibility="no" android:src="@drawable/ic_shield"
+                            app:tint="@color/ute_accent" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:layout_marginStart="16dp" android:orientation="vertical">
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/profile_two_factor_on_title"
+                                android:textAppearance="?attr/textAppearanceTitleMedium" android:textColor="@color/ute_text" />
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp" android:text="@string/profile_two_factor_on_desc"
+                                android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="@color/ute_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Nhãn nhóm nhỏ phía trên danh sách hàng, cùng kiểu với nhãn nhóm ở màn Hồ sơ. -->
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/profile_two_factor_on_desc" android:textAppearance="?attr/textAppearanceBodyMedium" />
-                <com.google.android.material.textfield.TextInputLayout android:id="@+id/til_disable_password"
-                    style="@style/Widget.UTEChat.InputLayout" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:hint="@string/profile_current_password"
-                    app:endIconMode="password_toggle" app:endIconDrawable="@drawable/ic_password_toggle">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_disable_password"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:inputType="textPassword" android:autofillHints="password" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <com.google.android.material.textfield.TextInputLayout android:id="@+id/til_disable_code"
-                    style="@style/Widget.UTEChat.InputLayout" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" android:hint="@string/auth_two_factor_code">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_disable_code"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:inputType="textCapCharacters|textNoSuggestions" android:maxLength="12" android:importantForAutofill="no" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <com.google.android.material.button.MaterialButton android:id="@+id/btn_disable"
-                    style="@style/Widget.UTEChat.PrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:text="@string/profile_two_factor_disable" />
+                    android:layout_marginTop="24dp" android:layout_marginStart="4dp"
+                    android:text="@string/profile_two_factor_recovery" android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="@color/ute_accent" />
+                <!-- Hàng "Mã dự phòng": bấm cả hàng để lấy bộ mã mới (hỏi lại mật khẩu trong hộp thoại). Cao tối thiểu 64dp. -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/row_backup"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:clickable="true" android:focusable="true"
+                    app:cardCornerRadius="12dp" app:cardElevation="0dp" app:strokeWidth="1dp"
+                    app:strokeColor="@color/ute_border" app:cardBackgroundColor="@color/ute_card">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:minHeight="64dp" android:gravity="center_vertical" android:orientation="horizontal"
+                        android:paddingStart="16dp" android:paddingEnd="12dp" android:paddingTop="12dp" android:paddingBottom="12dp">
+                        <ImageView android:layout_width="24dp" android:layout_height="24dp"
+                            android:importantForAccessibility="no" android:src="@drawable/ic_lock"
+                            app:tint="@color/ute_text_secondary" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:layout_marginStart="16dp" android:orientation="vertical">
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/profile_two_factor_backup_title"
+                                android:textAppearance="?attr/textAppearanceBodyLarge" android:textColor="@color/ute_text" />
+                            <!-- Fragment gán "Còn N/8 mã"; đỏ khi sắp hết (≤ 2) để nhắc tạo bộ mới. -->
+                            <TextView android:id="@+id/tv_backup_remaining" android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp" android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="@color/ute_text_secondary" />
+                        </LinearLayout>
+                        <ImageView android:layout_width="24dp" android:layout_height="24dp"
+                            android:importantForAccessibility="no" android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/ute_text_secondary" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:layout_marginStart="4dp"
+                    android:text="@string/profile_two_factor_backup_desc" android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="@color/ute_text_secondary" />
+
+                <!-- Vùng nguy hiểm: nút Tắt dùng kiểu chữ (không tô nền) màu lỗi để không tranh vai với hành động chính. -->
+                <View android:layout_width="match_parent" android:layout_height="1dp"
+                    android:layout_marginTop="32dp" android:background="@color/ute_border" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_disable_open"
+                    style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" android:text="@string/profile_two_factor_disable_open"
+                    android:textColor="?attr/colorError" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

@@ -64,9 +64,10 @@
 | `POST /me/password` | `oldPassword`, `newPassword` | 204 | Đổi mật khẩu (thu hồi token của mọi thiết bị khác) |
 | `DELETE /me` | `password` | 204 | Yêu cầu xoá tài khoản: thu hồi mọi thiết bị ngay, sau **15 ngày** không huỷ thì xoá mềm vĩnh viễn (giải phóng SĐT, xoá toàn bộ dòng liên quan trong `contacts`) |
 | `POST /me/cancel-deletion` | — | 204 | Huỷ yêu cầu xoá khi đăng nhập lại trong 15 ngày chờ |
-| `GET /account/2fa` | — | `{enabled}` | Trạng thái 2FA TOTP (ADR-004) |
+| `GET /account/2fa` | — | `{enabled, backupCodesRemaining}` | Trạng thái 2FA TOTP (ADR-004) kèm số mã dự phòng chưa dùng (0 khi 2FA tắt) |
 | `POST /account/2fa/setup` | `password` | `{secret, otpauthUri}` | Tạo khoá chưa xác nhận; `BAD_CREDENTIALS`, `TWO_FACTOR_ALREADY_ENABLED` 409 |
-| `POST /account/2fa/enable` | `code` | `{backupCodes[8]}` | Mã đúng thì bật; mã dự phòng chỉ hiện một lần; `CODE_INVALID`, `TWO_FACTOR_NOT_SETUP` 409, `LOCKED` 423 |
+| `POST /account/2fa/enable` | `code` | `{backupCodes[8]}` | Mã đúng thì bật; mã dự phòng gồm 8 chữ số dạng `1234-5678`, chỉ hiện một lần; `CODE_INVALID`, `TWO_FACTOR_NOT_SETUP` 409, `LOCKED` 423 |
+| `POST /account/2fa/backup-codes` | `password` | `{backupCodes[8]}` | Tạo lại bộ mã dự phòng (8 chữ số) khi 2FA đang bật: bộ cũ bị vô hiệu ngay, bộ mới chỉ hiện một lần; `BAD_CREDENTIALS`, `TWO_FACTOR_NOT_ENABLED` 409 |
 | `POST /account/2fa/disable` | `password`, `code` | 204 | Tắt 2FA, xoá khoá và mã dự phòng; `BAD_CREDENTIALS`, `CODE_INVALID`, `TWO_FACTOR_NOT_ENABLED` 409, `LOCKED` 423 |
 | `GET /account/devices` | — | `[{id, name, platform, lastSeenAt, current}]` | Xem danh sách thiết bị đang đăng nhập |
 | `DELETE /account/devices/{id}` | — | 204 | Thu hồi thiết bị (hữu ích khi mất máy) |

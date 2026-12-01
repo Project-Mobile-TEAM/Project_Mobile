@@ -168,7 +168,14 @@ public class FakeAuthRepository implements AuthRepository, com.utechat.data.repo
     @Override public LiveData<AuthResult<UserEntity>> verifySecondFactor(String code) {
         return new MutableLiveData<>(AuthResult.error("OTP_EXPIRED"));
     }
-    @Override public LiveData<AuthResult<Boolean>> getTwoFactorEnabled() { return new MutableLiveData<>(AuthResult.ok(false)); }
+    // Bản giả (chạy không cần server): luôn báo 2FA tắt, không có mã dự phòng.
+    @Override public LiveData<AuthResult<com.utechat.data.repository.TwoFactorStatus>> getTwoFactorStatus() {
+        return new MutableLiveData<>(AuthResult.ok(new com.utechat.data.repository.TwoFactorStatus(false, 0)));
+    }
+    // Bản giả không hỗ trợ tạo lại mã dự phòng vì 2FA không bao giờ bật.
+    @Override public LiveData<AuthResult<List<String>>> regenerateBackupCodes(String password) {
+        return new MutableLiveData<>(AuthResult.error("UNAVAILABLE"));
+    }
     @Override public LiveData<AuthResult<com.utechat.data.repository.TwoFactorSetup>> setupTwoFactor(String password) {
         return new MutableLiveData<>(AuthResult.error("UNAVAILABLE"));
     }

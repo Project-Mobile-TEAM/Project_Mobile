@@ -70,6 +70,11 @@ public final class AuthDtos {
         final String code;
         public TwoFactorEnableRequest(String code) { this.code = code; }
     }
+    // Body của "Tạo mã dự phòng mới": nhập lại mật khẩu để xác nhận đúng chủ tài khoản.
+    public static final class TwoFactorBackupCodesRequest {
+        final String password;
+        public TwoFactorBackupCodesRequest(String password) { this.password = password; }
+    }
     public static final class TwoFactorDisableRequest {
         final String password; final String code;
         public TwoFactorDisableRequest(String password, String code) { this.password = password; this.code = code; }
@@ -94,7 +99,8 @@ public final class AuthDtos {
         public String challengeId; public int expiresInSeconds; public List<FriendCandidateDto> candidates;
         public int attemptsLeft; public boolean lastAttemptWrong;
     }
-    public static final class TwoFactorStatusResponse { public boolean enabled; }
+    // backupCodesRemaining mặc định 0 nếu server cũ chưa trả trường này (Gson bỏ qua trường thiếu).
+    public static final class TwoFactorStatusResponse { public boolean enabled; public int backupCodesRemaining; }
     public static final class TwoFactorSetupResponse { public String secret; public String otpauthUri; }
     public static final class BackupCodesResponse { public List<String> backupCodes; }
     public static final class UserDto {

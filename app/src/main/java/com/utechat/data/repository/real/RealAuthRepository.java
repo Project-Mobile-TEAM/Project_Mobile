@@ -15,6 +15,7 @@ import com.utechat.data.repository.DeviceInfo;
 import com.utechat.data.repository.FriendChallenge;
 import com.utechat.data.repository.OtpChallenge;
 import com.utechat.data.repository.TwoFactorSetup;
+import com.utechat.data.repository.TwoFactorStatus;
 import com.utechat.data.repository.UserProfile;
 import com.utechat.data.session.SessionManager;
 import java.time.Instant;
@@ -262,8 +263,13 @@ public class RealAuthRepository implements AuthRepository {
         return call(api.changePassword(new ChangePasswordRequest(oldPassword, newPassword)), v -> true);
     }
 
-    @Override public LiveData<AuthResult<Boolean>> getTwoFactorEnabled() {
-        return call(api.twoFactorStatus(), r -> r.enabled);
+    // Đọc trạng thái 2FA kèm số mã dự phòng còn lại từ GET /account/2fa.
+    @Override public LiveData<AuthResult<TwoFactorStatus>> getTwoFactorStatus() {
+        return call(api.twoFactorStatus(), r -> new TwoFactorStatus(r.enabled, r.backupCodesRemaining));
+    }
+    // POST /account/2fa/backup-codes: gửi mật khẩu, nhận bộ 8 mã mới (bộ cũ bị server vô hiệu).
+    @Override public LiveData<AuthResult<List<String>>> regenerateBackupCodes(String password) {
+        return call(api.twoFactorBackupCodes(new TwoFactorBackupCodesRequest(password)), r -> r.backupCodes);
     }
     @Override public LiveData<AuthResult<TwoFactorSetup>> setupTwoFactor(String password) {
         return call(api.twoFactorSetup(new TwoFactorSetupRequest(password)), r -> new TwoFactorSetup(r.secret, r.otpauthUri));

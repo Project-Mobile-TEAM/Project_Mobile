@@ -45,7 +45,10 @@ public final class AuthDtos {
     public record ChangePasswordRequest(String oldPassword, String newPassword) { }
     public record DeleteAccountRequest(String password) { }
     // ---- 2FA TOTP (F-05, F-06)
-    public record TwoFactorStatusResponse(boolean enabled) { }
+    // backupCodesRemaining: số mã dự phòng chưa dùng (0 khi 2FA đang tắt); app cũ bỏ qua trường này nên không vỡ tương thích.
+    public record TwoFactorStatusResponse(boolean enabled, int backupCodesRemaining) { }
+    // Body của "Tạo mã dự phòng mới": nhập lại mật khẩu để xác nhận đúng chủ tài khoản.
+    public record TwoFactorBackupCodesRequest(String password) { }
     public record TwoFactorSetupRequest(String password) { }
     public record TwoFactorSetupResponse(String secret, String otpauthUri) { }
     public record TwoFactorEnableRequest(String code) { }
