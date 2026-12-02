@@ -36,4 +36,5 @@
     <string name="call_permission_audio_denied">Microphone permission denied. Voice call cannot start.</string>
     <string name="call_unknown_peer">UTEChat user</string>
     <string name="call_avatar_cd">Caller avatar</string>
+    <string name="call_status_ended_duration">Ended · %1$s</string>
 </resources>

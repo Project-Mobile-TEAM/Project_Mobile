@@ -36,4 +36,5 @@
     <string name="call_permission_audio_denied">Bạn đã từ chối quyền micro nên không thể gọi thoại.</string>
     <string name="call_unknown_peer">Người dùng UTEChat</string>
     <string name="call_avatar_cd">Ảnh đại diện người gọi</string>
+    <string name="call_status_ended_duration">Đã kết thúc · %1$s</string>
 </resources>

@@ -206,7 +206,7 @@
                     android:minHeight="52dp"
                     android:text="@string/call_action_mute"
                     app:cornerRadius="26dp"
-                    app:icon="@drawable/ic_mic_off"
+                    app:icon="@drawable/ic_mic"
                     app:iconGravity="textStart" />
 
                 <com.google.android.material.button.MaterialButton
@@ -220,7 +220,7 @@
                     android:minHeight="52dp"
                     android:text="@string/call_action_speaker"
                     app:cornerRadius="26dp"
-                    app:icon="@drawable/ic_speaker"
+                    app:icon="@drawable/ic_speaker_off"
                     app:iconGravity="textStart" />
             </LinearLayout>
 

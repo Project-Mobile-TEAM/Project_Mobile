@@ -43,6 +43,16 @@ public class TwoFactorViewModel extends ViewModel {
     public List<String> getBackupCodes() { return backupCodes; }
     public int getBackupCodesRemaining() { return backupCodesRemaining; }
 
+    // Bước đã được vẽ lần gần nhất. ViewModel sống qua xoay màn hình nên dùng nó để biết bước có THỰC SỰ đổi hay chỉ vẽ lại do xoay.
+    private Step lastRenderedStep;
+
+    /** Trả true nếu bước vừa đổi so với lần vẽ trước (khi đó mới xoá các ô đã nhập); xoay màn hình thì trả false. */
+    public boolean consumeStepChanged(Step current) {
+        boolean changed = current != lastRenderedStep;
+        lastRenderedStep = current;
+        return changed;
+    }
+
     /** Hỏi server đang bật hay tắt; Fragment phải observe kết quả để bước được cập nhật. */
     public LiveData<AuthResult<TwoFactorStatus>> load() {
         step.setValue(Step.LOADING);
