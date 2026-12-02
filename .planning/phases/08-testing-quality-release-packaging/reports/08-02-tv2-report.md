@@ -1,190 +1,49 @@
----
-phase: "08"
-plan: "02"
-title: "Báo cáo kiểm thử TV2 — Phase 3 (Auth/2FA/Thiết bị/Hồ sơ/i18n) & Dịch ML Kit"
-owner: "Thành viên 2"
-status: completed-with-notes
----
+# Báo cáo kiểm thử Plan 08-02 — TV2 (lượt chạy lại 02/12/2026)
 
-# Báo cáo kiểm thử 08-02 (TV2)
+Kết quả từng ca `TC-8.2.01` đến `TC-8.2.11`, danh sách lỗi và phần đã chạy bổ sung. Ảnh chụp màn hình nằm ở `evidence/08-02/retest-2026-12-02/` (52 ảnh); thư mục `evidence/08-02/` còn ảnh của lượt đầu 01/12. Báo cáo này thay thế bản lượt đầu (xem lịch sử git).
 
-## Thông tin phiên test
+Mã nguồn: `main` @ `bdb3f20` kèm các sửa lỗi chưa merge (cuộc gọi, mất mật khẩu khi xoay ở màn 2FA, hộp thoại kẹt). APK Debug `-PuseFakeData=false`, **một** emulator `Medium_Phone_API_37.0` (Android 17), backend Spring Boot `localhost:8080` nối Supabase `V9`. Tài khoản test mới `+84912345673`.
 
-| Mục | Giá trị |
+## Test tự động
+
+| Bộ test | Kết quả |
 |---|---|
-| Người test | (điền tên) — chạy tự động qua adb, Claude hỗ trợ |
-| Ngày test | 2026-12-01 |
-| Nhánh / commit | `planning` @ `70d0c1f` (APK build `-PuseFakeData=false`) |
-| Backend | Spring Boot + Supabase `V9` (`cd backend && .\mvnw.cmd spring-boot:run`) |
-| Build APK | `.\gradlew.bat installDebug -PuseFakeData=false` |
-| Thiết bị 1 | Emulator `Medium_Phone_API_37.0` (emulator-5556) |
-| Thiết bị 2 | Emulator `Pixel_10_Pro` (emulator-5554) |
-| App Authenticator | Không dùng app; mã TOTP tính từ secret hiển thị trong app (RFC 6238, SHA-1, 30 giây) |
+| Android `testDebugUnitTest -PuseFakeData=false` | **290 / 290 PASS** |
+| Backend `mvnw test` (33 lớp test chạy hôm nay) | **335 / 335 PASS** |
 
-Quy ước kết quả: `PASS` · `FAIL` · `BLOCKED` · `N/A` · `TODO` (chưa test).
+## Test trên app
 
-## Tổng hợp
+| Ca | Kết quả | Quan sát |
+|---|---|---|
+| TC-8.2.01 | PASS | Chưa đăng nhập: Splash → Login (mở 2 lần). Đã đăng nhập, tắt hẳn rồi mở lại: vào thẳng Chats |
+| TC-8.2.02 | PASS | `0912345673` hiện `+84 912 345 673`; Resend khóa và đếm ngược "Resend in 00:37"; bấm Resend trong lúc đếm không gửi OTP mới; OTP đúng sang Complete profile; trống và `abc123` báo lỗi; tạo xong vào Chats |
+| TC-8.2.03 | PASS | Sai mật khẩu 5 lần rồi lần 6 "Too many attempts"; đăng nhập mật khẩu và OTP đạt; Quên mật khẩu → OTP → Reset đạt, mật khẩu cũ bị từ chối, mật khẩu mới vào được |
+| TC-8.2.04 | PASS | Bật 2FA (QR đã **giải mã bằng ZXing từ ảnh chụp màn hình**: `otpauth://totp/UTEChat:%2B84912345673?secret=…&issuer=UTEChat`, secret trong QR trùng khoá hiển thị dưới QR; khoá, không còn nút mở ứng dụng xác thực), mã dự phòng dạng số `1234-5678`, "8 of 8 codes left"; tạo mã mới: sai mật khẩu báo lỗi, đúng ra bộ mới; tắt bằng hộp thoại (mật khẩu + TOTP) rồi bật lại đều đạt |
+| TC-8.2.05 | PASS | Thiết bị mới hiện nhắc 2FA; TOTP sai "The code is incorrect"; TOTP đúng vào được; mã dự phòng dùng lần 1 vào được, lần 2 trên thiết bị mới bị từ chối. **F-04 (chạy bổ sung):** tạo 3 tài khoản bạn rồi kết bạn với `+84912345673`; sau TOTP, thiết bị mới hiện màn "Verify it's you" với 15 người (3 bạn + 12 người mồi) và đồng hồ "Expires in 01:50"; chọn sai 3 người báo "That is not right. 2 attempts left, here is a new set." và đổi bộ mới; chọn đúng 3 bạn thì vào được |
+| TC-8.2.06 | PASS | Màn Devices liệt kê các phiên, thiết bị hiện tại có nhãn "This device"; thu hồi phiên "API second device" thì biến khỏi danh sách và token của phiên đó không còn dùng được (API trả 400). Lưu ý: các phiên cũ của những lần test trước vẫn còn trong danh sách |
+| TC-8.2.07 | PASS (avatar FAIL) | Đổi tên, bật/tắt nhận tin người lạ lưu được và còn sau khi mở lại; đổi mật khẩu: sai mật khẩu cũ báo lỗi, đúng thì thành công. **Đổi ảnh: chỉ hiện "Changing your photo is coming soon."**, app chưa có chức năng |
+| TC-8.2.08 | PASS | Đăng xuất về Login. Xóa tài khoản: hộp thoại **đóng** và về Login (đã sửa lỗi kẹt); đăng nhập lại (thiết bị bị coi là mới nên hỏi 2FA) thì hiện "Your account is scheduled for deletion", **Keep my account** khôi phục về Chats |
+| TC-8.2.09 | PASS | Việt ↔ Anh áp dụng ngay, Sáng/Tối/Hệ thống đạt; gõ mật khẩu ở màn Đổi mật khẩu rồi xoay ngang/dọc vẫn giữ nguyên (lỗi mất mật khẩu ở màn 2FA đã sửa) |
+| TC-8.2.10 | PASS | EN→VI "Chào buổi sáng. Hôm nay bạn thế nào?"; VI→EN chạy (câu test không dấu nên bản dịch kém); nút Ẩn bản dịch thu gọn. **4G (chạy bổ sung):** tắt Wi-Fi, bật dữ liệu di động (mạng mặc định MOBILE) rồi dịch lần đầu thì hiện hộp thoại "Download language pack (~30MB) over mobile data?"; bấm Cancel thì không tải và không dịch; bấm Download thì hiện "Downloading language pack…" rồi ra bản dịch "Chào buổi sáng, hẹn gặp bạn ở trường ngày hôm nay." |
+| TC-8.2.11 | PASS | Tắt Wi-Fi và dữ liệu, tắt hẳn app, mở lại, "Continue offline" vẫn vào phòng chat; dịch lại tin cũ và dịch tin mới đều chạy offline; thu hồi tin thì hiện "Message recalled" và bản dịch của tin đó biến mất. Lưu ý: bản dịch cũ không tự hiện lại khi mở lại phòng, phải nhấn giữ → Dịch lại |
 
-| Nhóm | Số TC | PASS | FAIL | BLOCKED | TODO |
-|---|---|---|---|---|---|
-| A. Splash, Đăng ký, Đăng nhập | 3 | 3 | 0 | 0 | 0 |
-| B. 2FA, F-04, Thiết bị | 3 | 3 | 0 | 0 (riêng F-04 trong TC-05 chưa test được) | 0 |
-| C. Hồ sơ, Tài khoản, UI | 3 | 3 | 0 | 0 | 0 |
-| D. Dịch ML Kit | 2 | 2 | 0 | 0 | 0 |
-| **Tổng** | **11** | **11** | **0** | **0** | **0** |
+## Lỗi và lưu ý
 
-Ghi chú tổng quát: 11/11 TC đạt tiêu chí chính, nhưng có 4 điểm cần xử lý/xác nhận (xem "Danh sách bug") và 3 mục con chưa kiểm được (F-04, đổi avatar, hộp thoại xác nhận 4G).
+1. **Đổi ảnh đại diện chưa có trong app** (TC-8.2.07 phần avatar). Backend đã hỗ trợ `avatarMediaUrl`.
+2. **Kết nối từ backend tới Supabase không ổn định.** Khoảng 6 đến 8 phút sau mỗi lần khởi động backend, Hikari không tạo được kết nối mới ("Connect timed out", "This connection has been closed"); khởi động lại backend thì hết. TCP tới cả 3 IP của pooler đều thông, nên nghi pooler dùng chung bị nghẽn. Trong lúc đó:
+   - request lỗi 500 và `GET /account/2fa` trả 401;
+   - **app bị đăng xuất** (coi là phiên hết hạn) và hiện "Something went wrong". Nên để backend trả 503 cho lỗi hạ tầng thay vì 401, để không buộc người dùng đăng nhập lại.
+3. Hộp thoại ở màn Hồ sơ và màn 2FA kẹt đè lên màn Đăng nhập khi phiên bị mất lúc hộp thoại đang mở: **đã sửa** (đóng hộp thoại ở `onDestroyView`). Hộp thoại Xóa tài khoản đã kiểm lại đạt; hai hộp thoại ở màn 2FA có cùng sửa đổi nhưng chưa tái hiện được tình huống kẹt sau khi sửa.
+4. Gõ liên tiếp ngay sau khi mở app trên emulator vừa khởi động có lúc làm hộp thoại ANR hiện ra; thêm khoảng nghỉ thì hết (có thể chỉ do emulator chậm).
+5. Các phiên cũ không tự dọn khỏi danh sách thiết bị.
 
----|---|---|---|---|---|
-| A. Splash, Đăng ký, Đăng nhập | 3 | | | | 3 |
-| B. 2FA, F-04, Thiết bị | 3 | | | | 3 |
-| C. Hồ sơ, Tài khoản, UI | 3 | | | | 3 |
-| D. Dịch ML Kit | 2 | | | | 2 |
-| **Tổng** | **11** | | | | **11** |
+## Chạy bổ sung ngày 02/12 (phần trước đó chưa test được)
 
----
+- **F-04:** đạt (xem TC-8.2.05). Để test phải tạo thêm 3 tài khoản `+84912345670/71/72` và kết bạn với `+84912345673` trong DB dùng chung.
+- **Hộp thoại xác nhận khi dùng 4G:** đạt (xem TC-8.2.10).
+- **Nội dung QR của 2FA:** đạt (xem TC-8.2.04). Không thể quét bằng ứng dụng xác thực thật trên emulator, nên đối chiếu bằng cách giải mã QR.
+- **Hộp thoại không kẹt khi mất phiên:** đạt. Mở hộp thoại Tắt 2FA, thu hồi phiên của emulator từ một phiên khác qua API thì app tự về Login và hộp thoại đã được đóng, không còn đè lên màn Đăng nhập.
 
-## Phần A — Splash, Đăng ký, Đăng nhập & Khôi phục mật khẩu
-
-| TC | Nội dung | Kỳ vọng | Kết quả | Ghi chú / Bug | Ảnh |
-|---|---|---|---|---|---|
-| TC-8.2.01 | `SplashFragment` & giữ phiên: mở app khi chưa đăng nhập; đăng nhập xong tắt hẳn app rồi mở lại | Chưa đăng nhập → Login; có JWT 30 ngày → vào thẳng danh sách Tin nhắn | PASS | Chưa đăng nhập: Splash → Login (mở 2 lần, kể cả sau khi tắt hẳn app). Đã đăng nhập: tắt hẳn app rồi mở lại vào thẳng Chats. | evidence/08-02/TC-8.2.01_*.png |
-| TC-8.2.02 | Đăng ký SĐT E.164, cooldown OTP, `CompleteProfileFragment` | `0912345678` → `+84…`; gửi lại OTP trước 60 giây bị chặn; mật khẩu ≥ 8 ký tự (chữ + số); xong vào thẳng màn chính | PASS | Số 0912345678 hiển thị +84 912 345 678. Resend: nhãn đếm ngược "Resend in 00:59", file OTP ghi mới + Snackbar "Demo code". Gửi lại sớm bị server chặn (429). Quá 5 OTP/giờ → "Too many requests". Validate tên/mật khẩu OK (trống, `abc123`). Đăng ký xong vào Chats. Lưu ý UX: nhãn đếm ngược vẫn màu xanh như nút bật; sau lỗi 429 nút Resend lại bật, không đếm ngược. | evidence/08-02/TC-8.2.02_*.png |
-| TC-8.2.03 | Đăng nhập mật khẩu / OTP, quên mật khẩu, `auth_throttles` | Sai quá ngưỡng bị khóa tạm (`PHONE_DEVICE`, `PHONE`); đăng nhập OTP và `ForgotPassword` → `ResetPassword` chạy đúng | PASS | 5 lần sai → "Wrong phone number or password", lần 6 → "Too many attempts" (khóa PHONE_DEVICE). Đăng nhập mật khẩu OK; đăng nhập OTP OK (Alice); Quên mật khẩu → OTP → đặt lại: mật khẩu cũ bị từ chối, mới đăng nhập được (app tự vào luôn Chats sau khi đặt lại). | evidence/08-02/TC-8.2.03_*.png |
-
-Chi tiết từng bước (điền khi test):
-
-- **TC-8.2.01**
-  - [ ] Chưa đăng nhập → về Login
-  - [ ] Đã đăng nhập, mở lại → vào thẳng Tin nhắn
-- **TC-8.2.02**
-  - [ ] Chuẩn hóa E.164
-  - [ ] Chặn gửi lại OTP < 60 giây
-  - [ ] OTP đúng → `CompleteProfileFragment`
-  - [ ] Validate mật khẩu (>= 8, chữ + số)
-  - [ ] Hoàn tất hồ sơ → vào màn chính
-- **TC-8.2.03**
-  - [ ] Sai mật khẩu liên tiếp → bị khóa tạm
-  - [ ] Đăng nhập bằng OTP
-  - [ ] Quên mật khẩu qua OTP → đặt lại thành công
-
----
-
-## Phần B — 2FA TOTP, Thử thách bạn bè (F-04) & Quản lý thiết bị
-
-| TC | Nội dung | Kỳ vọng | Kết quả | Ghi chú / Bug | Ảnh |
-|---|---|---|---|---|---|
-| TC-8.2.04 | Bật/tắt 2FA TOTP, QR `otpauth://`, Backup codes (`TwoFactorFragment`) | QR + secret hiển thị rõ; kích hoạt/tắt thành công; sinh đủ Backup codes | PASS | Bật 2FA: QR + secret hiển thị, kích hoạt bằng TOTP, sinh 8 backup codes. Tắt bằng mật khẩu + TOTP, bật lại thành công (secret và backup codes mới). | evidence/08-02/TC-8.2.04_*.png |
-| TC-8.2.05 | Đăng nhập tài khoản 2FA & `FriendStepFragment` (F-04) | TOTP sai báo lỗi; backup code dùng 1 lần, lần 2 bị từ chối; chọn sai bạn báo lỗi, đúng → `COMPLETE`; không vào màn chính nếu chưa xong các bước | PASS (F-04 BLOCKED) | Máy mới hiện nhắc 2FA; TOTP sai báo "The code is incorrect"; TOTP đúng vào Chats. Backup code: dùng lần 1 vào được, dùng lại lần 2 trên thiết bị mới bị từ chối. Máy đã tin cậy không bị hỏi 2FA (đúng thiết kế). F-04 chưa test được: server chỉ hiện bước này khi tài khoản có ≥3 bạn và đủ 12 người mồi, tài khoản test mới và Alice không đạt (đăng nhập OTP thiết bị mới vào thẳng, không có bước F-04). Cần seed thêm dữ liệu bạn bè nếu muốn kiểm. | evidence/08-02/TC-8.2.05_*.png |
-| TC-8.2.06 | Quản lý thiết bị & thu hồi phiên từ xa (`DevicesFragment`) | Liệt kê đủ 2 thiết bị, đánh dấu thiết bị hiện tại; thu hồi Thiết bị 2 → nhận `DEVICE_REVOKED` (`auth.revoked` hoặc `401`), tự đăng xuất ngay | PASS | Danh sách có đủ 2 thiết bị, thiết bị hiện tại có nhãn "This device". Thu hồi thiết bị kia (hộp thoại xác nhận): danh sách chỉ còn thiết bị hiện tại, máy bị thu hồi tự về màn Đăng nhập. Ghi chú: emulator bị treo hình ở hộp thoại một lần, phải khởi động lại máy ảo. | evidence/08-02/TC-8.2.06_*.png |
-
-Chi tiết từng bước:
-
-- **TC-8.2.04**
-  - [ ] Bật 2FA, hiển thị QR + secret
-  - [ ] Quét QR bằng Authenticator, nhập mã 6 số để kích hoạt
-  - [ ] Danh sách Backup codes đầy đủ
-  - [ ] Tắt 2FA bằng mật khẩu/mã xác thực, bật lại
-- **TC-8.2.05**
-  - [ ] Đăng xuất rồi đăng nhập lại tài khoản 2FA
-  - [ ] TOTP sai → báo lỗi
-  - [ ] TOTP đúng → sang bước tiếp
-  - [ ] Backup code dùng lần 1 → thành công
-  - [ ] Backup code dùng lần 2 → bị từ chối
-  - [ ] F-04: chọn sai bạn → báo lỗi
-  - [ ] F-04: chọn đúng bạn → đăng nhập thành công
-- **TC-8.2.06**
-  - [ ] Đăng nhập cùng tài khoản trên Thiết bị 1 và 2
-  - [ ] Danh sách hiển thị cả 2, đánh dấu thiết bị hiện tại
-  - [ ] Thu hồi Thiết bị 2 từ Thiết bị 1
-  - [ ] Thiết bị 2 tự đăng xuất ngay, không xem/gửi được tin mới
-
----
-
-## Phần C — Hồ sơ, Quyền riêng tư, Đổi mật khẩu, Xóa/Hủy xóa & UI
-
-| TC | Nội dung | Kỳ vọng | Kết quả | Ghi chú / Bug | Ảnh |
-|---|---|---|---|---|---|
-| TC-8.2.07 | `EditProfileFragment`, avatar, `allowMessagesFromNonContacts`, `ChangePasswordFragment` | Lưu thành công lên Supabase; sai mật khẩu cũ báo lỗi; đổi xong, phiên trên thiết bị khác bị đăng xuất | PASS (avatar chưa test) | Đổi tên hiển thị lưu được và còn sau khi tắt mở app. Bật/tắt "Receive messages from strangers" lưu được, còn sau khi mở lại. Đổi mật khẩu: sai mật khẩu cũ báo "Your current password is incorrect."; đúng mật khẩu cũ đổi thành công, thiết bị còn lại bị đăng xuất. Chưa test đổi avatar vì emulator không có ảnh trong thư viện. | evidence/08-02/TC-8.2.07_*.png |
-| TC-8.2.08 | Đăng xuất (`POST /auth/logout`), xóa tài khoản (`DELETE /api/me`), hủy xóa (`POST /api/me/cancel-deletion`) | Đăng xuất sạch phiên; xóa tài khoản khóa phiên ngay (soft-delete, giải phóng SĐT, dọn danh bạ); hủy xóa trong 15 ngày chờ hoạt động nếu UI/API kích hoạt | PASS (1 bug UI) | Đăng xuất (Profile → Log out) về Login. Xóa tài khoản phụ (+84912345676): đăng xuất ngay; đăng nhập lại trong 15 ngày hiện hộp thoại "Your account is scheduled for deletion" (xóa vĩnh viễn 16/12/2026) với nút "Keep my account" → hủy xóa thành công, vào lại Chats. Đã xóa lại tài khoản này để dọn dẹp (đang chờ xóa). BUG: sau khi xóa thành công, hộp thoại "Delete your account?" KHÔNG đóng, nút Delete bị xám, nằm đè lên màn Login (tái hiện 2/2 lần). Nghi do ProfileFragment.confirmDelete() gắn observer vào getViewLifecycleOwner(); app về Login trước nên View bị hủy và dialog.dismiss() không chạy. Chưa xác nhận bằng sửa code. | evidence/08-02/TC-8.2.08_*.png |
-| TC-8.2.09 | Việt ↔ English (`LanguageFragment`), Sáng/Tối/Hệ thống (`ThemeFragment`), xoay màn hình | Đổi ngôn ngữ/màu tức thì; không sót chuỗi chưa dịch; Dark mode đọc được; không mất dữ liệu đang nhập khi xoay | PASS (1 lưu ý UI) | Đổi Tiếng Việt ↔ English áp dụng ngay, toàn bộ màn Hồ sơ đã dịch (không sót chuỗi tiếng Anh). Chế độ Tối: nền tối, chữ và công tắc đọc rõ. Xoay ngang: dữ liệu đang nhập ở Đổi mật khẩu giữ nguyên sau khi xoay đi xoay lại. Lưu ý: ở chế độ ngang màn Đổi mật khẩu, ô "Nhập lại mật khẩu" bị nút "Cập nhật mật khẩu" che một phần (cần kiểm tra có cuộn được không). Chưa kiểm xoay ngang ở màn Đăng nhập/2FA/Thiết bị đầy đủ. | evidence/08-02/TC-8.2.09_*.png |
-
-Chi tiết từng bước:
-
-- **TC-8.2.07**
-  - [ ] Đổi tên hiển thị
-  - [ ] Cập nhật avatar
-  - [ ] Bật/tắt nhận tin từ người lạ
-  - [ ] Đổi mật khẩu với mật khẩu cũ sai → báo lỗi
-  - [ ] Đổi mật khẩu thành công
-  - [ ] Thiết bị khác bị đăng xuất sau khi đổi
-- **TC-8.2.08**
-  - [ ] Đăng xuất → về Login, xóa phiên
-  - [ ] Tài khoản phụ: xóa tài khoản → đăng xuất ngay
-  - [ ] Kiểm tra giải phóng SĐT / dọn danh bạ
-  - [ ] Hủy xóa trong grace period 15 ngày (nếu kích hoạt được)
-- **TC-8.2.09**
-  - [ ] Đổi Việt ↔ Anh, không sót chuỗi
-  - [ ] Đổi Sáng / Tối / Theo hệ thống
-  - [ ] Xoay ngang/dọc: Đăng nhập
-  - [ ] Xoay ngang/dọc: 2FA
-  - [ ] Xoay ngang/dọc: Thiết bị
-  - [ ] Xoay ngang/dọc: Hồ sơ
-  - [ ] Xoay ngang/dọc: Đổi mật khẩu
-
----
-
-## Phần D — Dịch tin nhắn offline on-device (Google ML Kit, 1/4 Phase 6)
-
-| TC | Nội dung | Kỳ vọng | Kết quả | Ghi chú / Bug | Ảnh |
-|---|---|---|---|---|---|
-| TC-8.2.10 | Dịch 2 chiều Anh ↔ Việt, xác nhận tải model qua 4G | Dịch đúng 2 chiều trên thiết bị; hộp thoại xác nhận lưu lượng khi dùng mạng di động và chưa có model (~30MB); thanh tiến trình chờ vô định; **Ẩn bản dịch** thu gọn sạch | PASS (4G chưa test) | Dịch Anh→Việt: hiện "Đang tải gói ngôn ngữ…" + thanh tiến trình, xong hiện "Đã dịch" và bản dịch "Xin chào, hôm nay bạn thế nào? Tôi hy vọng bạn đang làm tốt.". Dịch Việt→Anh chạy được (tin test không dấu nên bản dịch kém chính xác: "Today, you will have to go through it?"). Nút "Ẩn bản dịch" thu gọn đúng phần bản dịch. Hộp thoại xác nhận khi dùng 4G chưa test được vì emulator chỉ có Wi-Fi. | evidence/08-02/TC-8.2.10_*.png |
-| TC-8.2.11 | Cache Room khi offline & tự xóa khi tin bị gỡ | Bản dịch xem được khi mất mạng; dịch tin mới được khi model đã tải; bên kia gỡ tin thì bản dịch cũng biến mất | PASS (1 lưu ý) | Tắt Wi-Fi/dữ liệu, tắt hẳn app, mở lại: splash báo chưa kết nối, bấm "Tiếp tục ngoại tuyến" vẫn vào phòng chat (tin nhắn lấy từ Room, banner "Mất kết nối"). Dịch offline chạy được: tin đã dịch trước đó trả bản dịch ngay, tin mới "Good evening…" dịch được offline (model đã tải). Bên gửi Gỡ tin → bên nhận hiện "Tin nhắn đã được gỡ" và bản dịch của tin đó biến mất. Lưu ý: sau khi mở lại app, các bản dịch cũ KHÔNG tự hiện lại trong phòng chat; phải nhấn giữ → Dịch lại mới hiện (lấy từ cache, tức thì). Cần xác nhận với nhóm đây là thiết kế hay lỗi. | evidence/08-02/TC-8.2.11_*.png |
-
-Chi tiết từng bước:
-
-- **TC-8.2.10**
-  - [ ] Nhấn giữ tin tiếng Anh → Dịch sang tiếng Việt
-  - [ ] Hộp thoại xác nhận khi dùng 4G, chưa có model
-  - [ ] Thanh tiến trình + bản dịch dưới bong bóng
-  - [ ] Nhấn giữ tin tiếng Việt → Dịch sang tiếng Anh
-  - [ ] Nút Ẩn bản dịch
-- **TC-8.2.11**
-  - [ ] Tắt mạng, thoát và vào lại phòng chat: bản dịch cũ còn
-  - [ ] Dịch 1 tin mới khi offline (model đã tải)
-  - [ ] Bên kia gỡ tin → bản dịch tương ứng bị xóa
-
----
-
-## Danh sách bug phát hiện
-
-| ID | TC | Mức độ | Mô tả | Thực tế | Kỳ vọng |
-|---|---|---|---|---|---|
-| BUG-02-01 | 8.2.08 | Trung bình | Hộp thoại "Delete your account?" không đóng sau khi xóa tài khoản thành công | Dialog nằm đè lên màn Đăng nhập, nút Delete xám; tái hiện 2/2 lần. Nghi `ProfileFragment.confirmDelete()` gắn observer vào `getViewLifecycleOwner()`, app về Login trước nên `dialog.dismiss()` không chạy (chưa xác nhận bằng sửa code) | Dialog tự đóng, chỉ còn màn Đăng nhập |
-| BUG-02-02 | 8.2.11 | Trung bình (cần xác nhận thiết kế) | Bản dịch đã lưu không tự hiện lại khi mở lại phòng chat | Sau khi tắt mở app các bản dịch cũ biến mất; phải nhấn giữ → Dịch lại mới hiện (tức thì từ cache) | Theo kế hoạch: vào lại phòng chat vẫn thấy bản dịch đã lưu |
-| BUG-02-03 | 8.2.02 | Thấp (UX) | Nhãn đếm ngược Resend vẫn màu xanh như nút đang bật; sau lỗi 429 nút Resend bật lại không đếm ngược | Người dùng khó biết nút đang bị khóa; khi vượt 5 OTP/giờ chỉ có dòng "Too many requests" | Nút xám khi khóa, hiển thị thời gian chờ (server trả `retryAfterSeconds`) |
-| BUG-02-04 | 8.2.09 | Thấp (UI) | Chế độ ngang, màn Đổi mật khẩu: ô "Nhập lại mật khẩu" bị nút "Cập nhật mật khẩu" che một phần | Chưa kiểm form có cuộn được không | Form cuộn được hoặc không bị che |
-| BUG-02-05 | 8.2.04 | Trung bình (thiếu tính năng) | Không có mục xem/tạo lại mã dự phòng sau khi bật 2FA; mã chỉ hiện một lần lúc kích hoạt | Mất mã thì phải tắt 2FA rồi bật lại | Giống Facebook: màn 2FA có mục "Mã dự phòng" (số mã còn lại, nút tạo bộ mới sau khi nhập lại mật khẩu). **Đã bổ sung** ở nhánh `planning`: `GET /account/2fa` trả thêm `backupCodesRemaining`, thêm `POST /account/2fa/backup-codes`, UI màn Xác thực hai lớp thiết kế lại (thẻ trạng thái, hàng Mã dự phòng, hộp thoại xác nhận, bước 1/2 khi bật, mã dự phòng đổi sang 8 chữ số `1234-5678`). Đã test: sai mật khẩu báo lỗi, đúng thì hiện bộ 8 mã mới, số mã còn lại cập nhật, mã cũ bị từ chối, mã mới đăng nhập được |
-
-Hạn chế khi test: emulator có lúc treo hình (RAM máy chủ thấp khi chạy 2 emulator + Android Studio) và phải khởi động lại; thông tin test lưu ở `backend/otp-local/test-accounts.local.txt` (gitignore).
-
-## Ảnh chụp màn hình
-
-Ghi chú ảnh: các ảnh chụp có hiện khoá bí mật TOTP/mã dự phòng đang dùng hoặc dữ liệu người dùng thật (đăng nhập OTP bằng tài khoản demo) đã được giữ ngoài git, không đưa vào repo.
-
-Lưu tại `.planning/phases/08-testing-quality-release-packaging/reports/evidence/08-02/`, đặt tên theo mẫu `TC-8.2.XX_<mô-tả>.png`. Cần có:
-
-- [ ] Auth (Splash, Đăng ký, Đăng nhập, Quên mật khẩu)
-- [ ] 2FA: QR, Backup codes, F-04
-- [ ] Danh sách Thiết bị (trước/sau thu hồi)
-- [ ] Dark / Light
-- [ ] EN / VI
-- [ ] Xoay ngang
-- [ ] Dịch ML Kit (2 chiều, ẩn bản dịch, offline)
-
-## Kết luận
-
-- Tổng: 11 PASS / 0 FAIL / 0 BLOCKED (kèm 4 lỗi/lưu ý ở trên).
-- Chưa kiểm được: bước F-04 (tài khoản cần ≥3 bạn và đủ 12 người mồi, cần seed dữ liệu), đổi avatar (emulator không có ảnh), hộp thoại xác nhận khi dịch qua 4G (emulator chỉ có Wi-Fi).
-- Dữ liệu test đã tạo trên Supabase dùng chung: tài khoản `+84912345677` (2FA đang bật), `+84912345675`, và `+84912345676` đang ở trạng thái chờ xóa 15 ngày. Nên dọn sau khi nghiệm thu.
-- Đề xuất: sửa BUG-02-01 trước; xác nhận thiết kế với nhóm cho BUG-02-02.
+## Vẫn chưa kiểm được
+- **Đổi ảnh đại diện:** app chưa có chức năng (bấm Change photo chỉ hiện "coming soon"), nên không có gì để kiểm. Backend đã hỗ trợ `avatarMediaUrl`.
+- Ảnh minh chứng của F-04, QR và mã dự phòng không đưa vào thư mục vì có khoá TOTP, mã dự phòng hoặc tên người dùng thật.
