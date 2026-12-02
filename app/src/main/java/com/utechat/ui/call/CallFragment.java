@@ -330,6 +330,9 @@ public class CallFragment extends Fragment {
         binding.btnToggleMute.setText(state.micMuted ? R.string.call_action_unmute : R.string.call_action_mute);
         binding.btnToggleMute.setChecked(state.micMuted);
         binding.btnToggleSpeaker.setChecked(state.speakerOn);
+        // Biểu tượng đổi theo trạng thái thật: mic gạch chéo khi đang tắt mic; loa gạch chéo khi chưa bật loa ngoài.
+        binding.btnToggleMute.setIconResource(state.micMuted ? R.drawable.ic_mic_off : R.drawable.ic_mic);
+        binding.btnToggleSpeaker.setIconResource(state.speakerOn ? R.drawable.ic_speaker : R.drawable.ic_speaker_off);
 
         binding.btnCloseCall.setVisibility(ended ? View.VISIBLE : View.GONE);
 

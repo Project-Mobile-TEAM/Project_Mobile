@@ -106,7 +106,9 @@ public final class MessagingDtos {
             String id,
             String state,
             String media,
-            String endReason) {
+            String endReason,
+            // Thời lượng đàm thoại tính bằng giây (từ lúc bắt máy đến lúc kết thúc); null nếu cuộc gọi chưa được nghe máy.
+            Integer durationSec) {
     }
 
     /** DTO tin nhắn đầy đủ, bảo toàn toàn bộ metadata media/call/location/system cho Phase 5 & 6. */

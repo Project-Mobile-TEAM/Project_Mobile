@@ -30,6 +30,8 @@ import com.utechat.ui.auth.AuthErrors;
 public class TwoFactorFragment extends Fragment {
     private FragmentTwoFactorBinding binding;
     private TwoFactorViewModel viewModel;
+    // Hộp thoại xác nhận đang mở (lấy mã mới / tắt 2FA); phải đóng khi Fragment bị huỷ để không còn đè lên màn kế tiếp.
+    private AlertDialog activeDialog;
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater,
             @Nullable ViewGroup container, @Nullable Bundle state) {
@@ -57,6 +59,12 @@ public class TwoFactorFragment extends Fragment {
     private void load() { viewModel.load().observe(getViewLifecycleOwner(), r -> { }); }
 
     private void render(TwoFactorViewModel.Step step) {
+        boolean stepChanged = viewModel.consumeStepChanged(step); // false khi chỉ xoay màn hình: giữ nguyên nội dung đang nhập.
+        // Chỉ khi chuyển sang bước khác mới xoá mật khẩu/mã đã gõ; xoay màn hình (cùng bước) giữ nguyên để không mất dữ liệu đang nhập.
+        if (stepChanged) {
+            binding.etSetupPassword.setText("");
+            binding.etEnableCode.setText("");
+        }
         binding.progress.setVisibility(step == TwoFactorViewModel.Step.LOADING ? View.VISIBLE : View.GONE);
         binding.secError.setVisibility(step == TwoFactorViewModel.Step.ERROR ? View.VISIBLE : View.GONE);
         binding.secOff.setVisibility(step == TwoFactorViewModel.Step.OFF ? View.VISIBLE : View.GONE);
@@ -70,12 +78,11 @@ public class TwoFactorFragment extends Fragment {
             binding.tvCodes.setText(pairCodes(viewModel.getBackupCodes()));
         } else {
             if (step == TwoFactorViewModel.Step.ON) showBackupRemaining();
-            // Rời khỏi bước nhạy cảm thì xoá sạch khoá, mã và các ô đã nhập khỏi giao diện.
+            // Rời khỏi bước nhạy cảm thì xoá sạch khoá, mã và các ô đã nhập; xoay màn hình (cùng một bước) thì KHÔNG xoá,
+            // để mật khẩu người dùng đang gõ không bị mất (hệ thống tự khôi phục nội dung ô nhập).
             binding.tvSecret.setText("");
             binding.ivQr.setImageDrawable(null);
             binding.tvCodes.setText("");
-            binding.etSetupPassword.setText("");
-            binding.etEnableCode.setText("");
         }
     }
 
@@ -157,7 +164,7 @@ public class TwoFactorFragment extends Fragment {
     /** Lấy bộ mã dự phòng mới: hộp thoại hỏi lại mật khẩu; thành công thì ViewModel chuyển sang bước CODES hiện bộ mới một lần. */
     private void confirmRegenerateCodes() {
         DialogTwoFactorPasswordBinding form = DialogTwoFactorPasswordBinding.inflate(getLayoutInflater());
-        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = activeDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.profile_two_factor_backup_dialog_title).setMessage(R.string.profile_two_factor_backup_dialog_message)
                 .setView(form.getRoot()).setNegativeButton(R.string.profile_cancel, null)
                 .setPositiveButton(R.string.profile_two_factor_backup_dialog_confirm, null).show();
@@ -179,7 +186,7 @@ public class TwoFactorFragment extends Fragment {
     /** Tắt 2FA (F-06): hộp thoại kiểu nguy hiểm, cần mật khẩu và một mã (TOTP hoặc dự phòng). */
     private void confirmDisable() {
         DialogTwoFactorDisableBinding form = DialogTwoFactorDisableBinding.inflate(getLayoutInflater());
-        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_UTEChat_Dialog_Destructive)
+        AlertDialog dialog = activeDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_UTEChat_Dialog_Destructive)
                 .setTitle(R.string.profile_two_factor_disable_title).setMessage(R.string.profile_two_factor_disable_message)
                 .setView(form.getRoot()).setNegativeButton(R.string.profile_cancel, null)
                 .setPositiveButton(R.string.profile_two_factor_disable, null).show();
@@ -208,6 +215,7 @@ public class TwoFactorFragment extends Fragment {
 
     @Override public void onDestroyView() {
         super.onDestroyView();
+        if (activeDialog != null) { activeDialog.dismiss(); activeDialog = null; } // Tránh hộp thoại mồ côi.
         binding = null;
     }
 }

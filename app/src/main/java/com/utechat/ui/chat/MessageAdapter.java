@@ -941,7 +941,12 @@ public class MessageAdapter extends ListAdapter<MessageEntity, RecyclerView.View
         if ("REJECTED".equalsIgnoreCase(state)) return c.getString(R.string.call_status_rejected);
         if ("BUSY".equalsIgnoreCase(state)) return c.getString(R.string.call_status_busy);
         if ("FAILED".equalsIgnoreCase(state)) return c.getString(R.string.call_status_offline);
-        if ("ENDED".equalsIgnoreCase(state)) return c.getString(R.string.call_status_ended);
+        if ("ENDED".equalsIgnoreCase(state)) {
+            // Cuộc gọi đã nghe máy thì hiện thêm thời lượng "Đã kết thúc · 00:37"; không có thì chỉ hiện "Đã kết thúc".
+            int sec = optInt(call, "durationSec", -1);
+            if (sec >= 0) return c.getString(R.string.call_status_ended_duration, formatDurationMs(sec * 1000));
+            return c.getString(R.string.call_status_ended);
+        }
         return null;
     }
 

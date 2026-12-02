@@ -43,6 +43,9 @@ public class MessageService {
                     + "m.attachment_id, a.mime, a.size_bytes, a.original_name, a.duration_ms, a.width, a.height, "
                     + "m.system_event, m.system_params, "
                     + "m.call_id, c.state AS call_state, c.media AS call_media, c.end_reason AS call_end_reason, "
+                    // Thời lượng đàm thoại = ended_at - answered_at (giây); không có khi chưa bắt máy hoặc chưa kết thúc.
+                    + "CASE WHEN c.answered_at IS NOT NULL AND c.ended_at IS NOT NULL "
+                    + "THEN GREATEST(0, EXTRACT(EPOCH FROM (c.ended_at - c.answered_at))::int) END AS call_duration_sec, "
                     + "m.latitude, m.longitude, m.created_at, m.recalled_at, m.sticker_id, "
                     + "s.pack_id AS sticker_pack_id, s.code AS sticker_code, s.label AS sticker_label, "
                     + "s.image_url AS sticker_image_url, s.width AS sticker_width, s.height AS sticker_height "
@@ -582,7 +585,8 @@ public class MessageService {
                         callId.toString(),
                         rs.getString("call_state"),
                         rs.getString("call_media"),
-                        rs.getString("call_end_reason"));
+                        rs.getString("call_end_reason"),
+                        rs.getObject("call_duration_sec", Integer.class));
         Timestamp created = rs.getTimestamp("created_at");
         Timestamp recalled = rs.getTimestamp("recalled_at");
         String stickerId = rs.getString("sticker_id");

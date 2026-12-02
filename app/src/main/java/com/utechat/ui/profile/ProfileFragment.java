@@ -102,10 +102,14 @@ public class ProfileFragment extends Fragment {
         });
     }
 
+    // Hộp thoại xoá tài khoản đang mở (nếu có); phải đóng khi Fragment bị huỷ để không còn kẹt đè lên màn Đăng nhập.
+    private AlertDialog deleteDialog;
+
     /** Xoá tài khoản (F-08): hỏi lại mật khẩu; sai mật khẩu thì báo lỗi ngay trong hộp thoại, không đóng nó. */
     private void confirmDelete() {
         DialogDeleteAccountBinding form = DialogDeleteAccountBinding.inflate(getLayoutInflater());
-        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_UTEChat_Dialog_Destructive)
+        // Lưu vào field để onDestroyView đóng được: server xoá phiên xong app tự về Login nên Fragment bị huỷ trước khi observer chạy.
+        AlertDialog dialog = deleteDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_UTEChat_Dialog_Destructive)
                 .setTitle(R.string.profile_delete_title).setMessage(R.string.profile_delete_message)
                 .setView(form.getRoot()).setNegativeButton(R.string.profile_cancel, null)
                 .setPositiveButton(R.string.profile_delete_confirm, null).show();
@@ -135,6 +139,7 @@ public class ProfileFragment extends Fragment {
 
     @Override public void onDestroyView() {
         super.onDestroyView();
+        if (deleteDialog != null) { deleteDialog.dismiss(); deleteDialog = null; } // Tránh hộp thoại mồ côi đè lên màn kế tiếp.
         binding = null; // Bỏ tham chiếu View cũ để không leak sau xoay màn hình.
     }
 }

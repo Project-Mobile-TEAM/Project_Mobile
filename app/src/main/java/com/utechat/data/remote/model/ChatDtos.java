@@ -134,6 +134,8 @@ public final class ChatDtos {
         public String state;
         public String media;
         @Nullable public String endReason;
+        // Thời lượng đàm thoại (giây); server chỉ gửi khi cuộc gọi đã được nghe máy và kết thúc.
+        @Nullable public Integer durationSec;
     }
 
     /** DTO tin nhắn đầy đủ từ server, giữ nguyên toàn bộ trường media/call/location/system. */
