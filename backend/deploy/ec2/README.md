@@ -44,7 +44,7 @@ Từ trình duyệt máy bạn: `http://16.178.116.241:8080/api/health/ready`.
 ## OTP
 Không trả OTP qua API. Xin OTP trong app xong, xem trên server:
 ```bash
-cd /opt/utechat/otp-local && sudo watch -n 2 'tail -n +1 $(ls -t *.txt | head -10)'
+sudo watch -n 2 'cd /opt/utechat/otp-local && tail -n +1 $(ls -t *.txt | head -10)'
 ```
 (tên file = số điện thoại bỏ dấu +; file giữ mã mới nhất của số đó)
 
@@ -59,5 +59,15 @@ cd /opt/utechat/otp-local && sudo watch -n 2 'tail -n +1 $(ls -t *.txt | head -1
 Thêm secrets (repo → Settings → Secrets and variables → Actions): `EC2_HOST` (Elastic IP), `EC2_USER` (`ubuntu`), `EC2_SSH_KEY` (toàn bộ nội dung `.pem`).
 Cổng 22 phải cho GitHub runner vào (IP đổi liên tục): mở 22 cho `0.0.0.0/0` chỉ với key-auth, hoặc bỏ CI và deploy tay theo bước 3.
 
-## Coturn (gọi thoại khác mạng)
-Làm sau, xem `../coturn/README.md`; cần Elastic IP thứ hai. Chưa có thì chỉ gọi được khi cùng mạng.
+## Coturn (gọi thoại khác mạng, 4G)
+Cùng EC2, cùng IP, không TLS. Security Group mở thêm: UDP 3478, TCP 3478, UDP 49152-65535 (0.0.0.0/0).
+```bash
+sudo apt install -y coturn
+secret=$(openssl rand -hex 32)
+sed "s|<COTURN_SHARED_SECRET>|$secret|" turnserver.conf | sudo tee /etc/turnserver.conf > /dev/null
+sudo chown root:turnserver /etc/turnserver.conf && sudo chmod 640 /etc/turnserver.conf
+sudo sed -i '/^COTURN_URLS=/d;/^COTURN_SHARED_SECRET=/d' /opt/utechat/.env
+printf 'COTURN_URLS=stun:16.178.116.241:3478,turn:16.178.116.241:3478?transport=udp,turn:16.178.116.241:3478?transport=tcp\nCOTURN_SHARED_SECRET=%s\n' "$secret" | sudo tee -a /opt/utechat/.env > /dev/null
+sudo systemctl enable --now coturn && sudo systemctl restart coturn utechat-backend
+```
+Không có TURNS 443: mạng chỉ cho cổng 443 (một số Wi-Fi trường/công ty) vẫn có thể không gọi được.
