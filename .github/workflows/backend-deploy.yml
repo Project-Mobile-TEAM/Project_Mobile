@@ -1,0 +1,46 @@
+name: Deploy backend to EC2
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend-deploy.yml']
+  workflow_dispatch:
+
+concurrency: deploy-backend
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # shortcut: bỏ test (cần Postgres/Supabase), chạy test ở máy dev; thêm job test riêng khi có DB cho CI.
+      - name: Build jar
+        working-directory: backend
+        run: bash ./mvnw -B -ntp -DskipTests package
+      - name: Upload and restart
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          install -m 600 /dev/null key.pem && printf '%s\n' "$EC2_SSH_KEY" > key.pem
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          SSH="ssh -i key.pem $EC2_USER@$EC2_HOST"
+          scp -i key.pem backend/target/*.jar "$EC2_USER@$EC2_HOST:/tmp/backend.jar"
+          $SSH 'sudo install -o utechat -g utechat -m 0644 /tmp/backend.jar /opt/utechat/backend.jar \
+            && sudo systemctl restart utechat-backend \
+            && for i in $(seq 30); do curl -fs http://127.0.0.1:8080/api/health/ready && exit 0; sleep 3; done; \
+               sudo journalctl -u utechat-backend -n 50 --no-pager; exit 1'
+          rm -f key.pem
