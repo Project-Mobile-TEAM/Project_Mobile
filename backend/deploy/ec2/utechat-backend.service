@@ -1,0 +1,18 @@
+[Unit]
+Description=UTEChat backend (Spring Boot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=utechat
+# .env (Supabase DB, JWT_SECRET, MEDIA_STORAGE_DIR, COTURN_*) nằm ở đây; dotenv-java đọc từ thư mục làm việc.
+WorkingDirectory=/opt/utechat
+Environment=SPRING_PROFILES_ACTIVE=demo
+# Không trả OTP trong response; mã chỉ nằm ở /opt/utechat/otp-local/<sđt>.txt (ghi đè app.demo-mode=true của profile demo).
+Environment=APP_DEMO_MODE=false
+ExecStart=/usr/bin/java -Xmx512m -jar /opt/utechat/backend.jar
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
