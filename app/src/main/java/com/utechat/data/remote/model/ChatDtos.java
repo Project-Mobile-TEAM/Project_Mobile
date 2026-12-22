@@ -33,14 +33,16 @@ public final class ChatDtos {
         }
     }
 
-    /** Yêu cầu đổi tên nhóm (ADMIN) hoặc bật/tắt thông báo cá nhân (muted). */
+    /** Yêu cầu đổi tên, ảnh nhóm (ADMIN) hoặc bật/tắt thông báo cá nhân (muted). */
     public static final class UpdateConversationRequest {
         @Nullable public final String title;
         @Nullable public final Boolean muted;
+        @Nullable public final String avatarMediaUrl;
 
-        public UpdateConversationRequest(@Nullable String title, @Nullable Boolean muted) {
+        public UpdateConversationRequest(@Nullable String title, @Nullable Boolean muted, @Nullable String avatarMediaUrl) {
             this.title = title;
             this.muted = muted;
+            this.avatarMediaUrl = avatarMediaUrl;
         }
     }
 

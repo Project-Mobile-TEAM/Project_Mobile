@@ -125,6 +125,7 @@ public class NewChatFragment extends Fragment {
         }
         String name = found.displayName == null || found.displayName.isBlank() ? getString(R.string.chat_someone) : found.displayName;
         ConversationListAdapter.bindRow(binding.result, name, phone == null ? "" : phone, false, 0, 0, false);
+        com.utechat.ui.common.Avatars.bind(binding.result.avatar, ConversationListAdapter.initials(name), found.avatarUrl);
         if (s.requestSent) {
             binding.resultNote.setText(R.string.chat_friend_request_sent);
         } else if (s.contactRequired) {

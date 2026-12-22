@@ -729,6 +729,67 @@ class MediaStorageAndRangeApiTest {
      * Gọi GET /api/media/{id} trả StreamingResponseBody (Servlet Async) đúng chuẩn MockMvc:
      * luôn dùng asyncDispatch để đợi luồng nền ghi đủ byte và đóng FileChannel trước khi assert (tránh flaky/khóa file trên Windows).
      */
+    @Test
+    void avatarsAreValidatedSharedWithTheRightPeopleAndSynced() throws Exception {
+        makeFriends(alice.id, bob.id);
+        makeFriends(alice.id, charlie.id);
+        String groupId = createGroup(alice, "Nhóm ảnh", List.of(bob.id.toString(), charlie.id.toString()));
+        TestUser outsider = createActiveUser("+8494" + randomDigits(7), "Dave");
+
+        // Ảnh cá nhân: không dùng được ảnh người khác tải lên; đặt xong thì mọi người đăng nhập xem được.
+        String mine = uploadSampleImage(alice);
+        patchJson("/api/me", bob, Map.of("avatarMediaUrl", mine), 400);
+        assertDownload(mine, bob, 403);
+        assertEquals(mine, patchJson("/api/me", alice, Map.of("avatarMediaUrl", mine), 200).get("avatarUrl").asText());
+        assertDownload(mine, outsider, 200);
+        String event = jdbc.queryForObject("SELECT payload_json::text FROM sync_events WHERE user_id = ? "
+                + "AND event_type = 'CONVERSATION_UPDATED' ORDER BY id DESC LIMIT 1", String.class, bob.id);
+        assertTrue(event.contains(mine));
+
+        // Đổi sang ảnh khác: ảnh cũ trở lại riêng tư.
+        String newer = uploadSampleImage(alice);
+        patchJson("/api/me", alice, Map.of("avatarMediaUrl", newer), 200);
+        assertDownload(mine, bob, 403);
+
+        // Ảnh nhóm: chỉ ADMIN đổi, chỉ thành viên đang ở trong nhóm xem.
+        String bobs = uploadSampleImage(bob);
+        assertEquals("NOT_ADMIN", patchJson("/api/conversations/" + groupId, bob,
+                Map.of("avatarMediaUrl", bobs), 403).at("/error/code").asText());
+        String photo = uploadSampleImage(alice);
+        assertEquals(photo, patchJson("/api/conversations/" + groupId, alice,
+                Map.of("avatarMediaUrl", photo), 200).get("avatarUrl").asText());
+        assertDownload(photo, bob, 200);
+        assertDownload(photo, outsider, 403);
+        jdbc.update("UPDATE conversation_members SET left_at = now() WHERE conversation_id = ?::uuid AND user_id = ?",
+                groupId, charlie.id);
+        assertDownload(photo, charlie, 403);
+
+        // Chat 1-1 không có ảnh riêng; ảnh đã gửi trong tin nhắn không dùng làm ảnh đại diện.
+        String direct = openDirect(alice, bob);
+        patchJson("/api/conversations/" + direct, alice, Map.of("avatarMediaUrl", uploadSampleImage(alice)), 400);
+        String sent = uploadSampleImage(alice);
+        mvc.perform(post("/api/conversations/" + direct + "/messages")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("clientId", UUID.randomUUID().toString(),
+                                "type", "IMAGE", "mediaUrl", sent)))
+                        .header("Authorization", "Bearer " + alice.token))
+                .andExpect(status().is2xxSuccessful());
+        patchJson("/api/me", alice, Map.of("avatarMediaUrl", sent), 400);
+    }
+
+    private void assertDownload(String mediaUrl, TestUser user, int expected) throws Exception {
+        mvc.perform(get(mediaUrl).header("Authorization", "Bearer " + user.token)).andExpect(status().is(expected));
+    }
+
+    private JsonNode patchJson(String path, TestUser user, Map<String, ?> body, int expected) throws Exception {
+        return json.readTree(mvc.perform(patch(path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(body))
+                        .header("Authorization", "Bearer " + user.token))
+                .andExpect(status().is(expected))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
     private ResultActions performAsyncDownload(String mediaUrl, String bearerToken, String rangeHeader) throws Exception {
         MockHttpServletRequestBuilder req = get(mediaUrl).header("Authorization", "Bearer " + bearerToken);
         if (rangeHeader != null) {

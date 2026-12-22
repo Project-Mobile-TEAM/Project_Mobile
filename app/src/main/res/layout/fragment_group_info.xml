@@ -16,9 +16,15 @@
             android:paddingBottom="24dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
                 android:gravity="center_horizontal" android:background="@color/ute_bar" android:paddingBottom="20dp">
-                <FrameLayout android:layout_width="80dp" android:layout_height="80dp" android:background="@drawable/bg_avatar">
-                    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="center"
+                <FrameLayout android:id="@+id/group_avatar_box" android:layout_width="80dp" android:layout_height="80dp"
+                    android:contentDescription="@string/group_change_photo">
+                    <TextView android:id="@+id/group_avatar" android:layout_width="match_parent" android:layout_height="match_parent"
+                        android:background="@drawable/bg_avatar" android:importantForAccessibility="no" />
+                    <ImageView android:id="@+id/group_avatar_icon" android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="center"
                         android:src="@drawable/ic_people" android:importantForAccessibility="no" app:tint="@color/ute_avatar_text" />
+                    <ImageView android:id="@+id/group_avatar_badge" android:layout_width="28dp" android:layout_height="28dp"
+                        android:layout_gravity="bottom|end" android:background="@drawable/bg_avatar_badge" android:padding="7dp"
+                        android:src="@drawable/ic_camera" android:importantForAccessibility="no" android:visibility="gone" />
                 </FrameLayout>
                 <TextView android:id="@+id/group_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="8dp" android:paddingHorizontal="16dp" android:gravity="center"
@@ -31,6 +37,7 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                     <include android:id="@+id/row_rename" layout="@layout/item_setting_row" />
+                    <include android:id="@+id/row_photo" layout="@layout/item_setting_row" />
                     <include android:id="@+id/row_mute" layout="@layout/item_setting_row" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

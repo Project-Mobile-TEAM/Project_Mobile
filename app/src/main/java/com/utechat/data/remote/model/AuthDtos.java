@@ -41,8 +41,15 @@ public final class AuthDtos {
     }
     public static final class UpdateProfileRequest {
         final String displayName; final Boolean discoverable; final Boolean allowMessagesFromNonContacts;
+        final String avatarMediaUrl;
         public UpdateProfileRequest(String name, boolean allowMessages, boolean discoverable) {
             this.displayName = name; this.allowMessagesFromNonContacts = allowMessages; this.discoverable = discoverable;
+            this.avatarMediaUrl = null;
+        }
+        /** Chỉ đổi ảnh: trường null không được gửi nên server giữ nguyên tên và cờ riêng tư. */
+        public UpdateProfileRequest(String avatarMediaUrl) {
+            this.displayName = null; this.allowMessagesFromNonContacts = null; this.discoverable = null;
+            this.avatarMediaUrl = avatarMediaUrl;
         }
     }
     public static final class ChangePasswordRequest {

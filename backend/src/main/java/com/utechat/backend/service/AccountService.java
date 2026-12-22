@@ -33,6 +33,7 @@ public class AccountService {
     private final SyncEventWriter syncEvents;
     private final ObjectProvider<ConversationService> conversationServiceProvider;
     private final ObjectProvider<WebSocketSessionRegistry> wsRegistryProvider;
+    private final MediaService mediaService;
     private final TransactionTemplate tx;
 
     public AccountService(
@@ -41,8 +42,10 @@ public class AccountService {
             SyncEventWriter syncEvents,
             ObjectProvider<ConversationService> conversationServiceProvider,
             ObjectProvider<WebSocketSessionRegistry> wsRegistryProvider,
+            MediaService mediaService,
             PlatformTransactionManager txManager) {
         this.jdbc = jdbc;
+        this.mediaService = mediaService;
         this.encoder = encoder;
         this.syncEvents = syncEvents;
         this.conversationServiceProvider = conversationServiceProvider;
@@ -64,20 +67,26 @@ public class AccountService {
     }
 
     /** Sửa tên, ảnh và hai cờ riêng tư; trường null giữ nguyên. Bảng users không có cột updated_at. */
+    @Transactional
     public UserDto updateProfile(UUID userId, UpdateProfileRequest req) {
         String name = req.displayName() == null ? null : req.displayName().trim();
         if (name != null && (name.isEmpty() || name.length() > 50)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "displayName must be 1 to 50 characters");
         }
-        String avatar = req.avatarMediaUrl();
-        if (avatar != null && !avatar.matches("^/api/media/[0-9a-fA-F-]{36}$")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "avatarMediaUrl is invalid");
-        }
+        String avatar = req.avatarMediaUrl() == null ? null : mediaService.requireAvatar(userId, req.avatarMediaUrl());
+        UserDto before = getProfile(userId);
         jdbc.update("UPDATE users SET display_name = COALESCE(?, display_name), avatar_url = COALESCE(?, avatar_url), "
                 + "discoverable = COALESCE(?, discoverable), "
                 + "allow_messages_from_non_contacts = COALESCE(?, allow_messages_from_non_contacts) WHERE id = ?",
                 name, avatar, req.discoverable(), req.allowMessagesFromNonContacts(), userId);
-        return getProfile(userId);
+        UserDto after = getProfile(userId);
+        // Bạn chat thấy tên/ảnh mới ngay; đổi cờ riêng tư thì không cần báo ai.
+        ConversationService conversations = conversationServiceProvider.getIfAvailable();
+        if (conversations != null && !(java.util.Objects.equals(before.displayName(), after.displayName())
+                && java.util.Objects.equals(before.avatarUrl(), after.avatarUrl()))) {
+            conversations.notifyProfileChanged(userId);
+        }
+        return after;
     }
 
     /**

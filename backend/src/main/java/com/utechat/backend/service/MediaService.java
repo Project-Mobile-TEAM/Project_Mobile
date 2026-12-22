@@ -325,8 +325,8 @@ public class MediaService {
                 throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Not authorized to access this media");
             }
         } else {
-            // Chưa gắn vào message: chỉ chính người upload mới có quyền xem trước tệp của mình
-            if (!att.uploaderId().equals(actorId)) {
+            // Chưa gắn vào message: người upload xem trước tệp của mình, hoặc tệp đang là ảnh đại diện mà actor được xem.
+            if (!att.uploaderId().equals(actorId) && !isVisibleAvatar(actorId, attachmentId)) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Not authorized to access unattached media");
             }
         }
@@ -343,6 +343,37 @@ public class MediaService {
                 att.sizeBytes(),
                 att.originalName(),
                 filePath);
+    }
+
+    /** Ảnh cá nhân hiện tại: mọi người dùng đã đăng nhập xem được. Ảnh nhóm hiện tại: chỉ thành viên đang ở trong nhóm. */
+    private boolean isVisibleAvatar(UUID actorId, UUID attachmentId) {
+        String url = "/api/media/" + attachmentId;
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM public.users WHERE avatar_url = ?) "
+                        + "OR EXISTS(SELECT 1 FROM public.conversations c "
+                        + "          JOIN public.conversation_members cm ON cm.conversation_id = c.id "
+                        + "          WHERE c.avatar_url = ? AND cm.user_id = ? AND cm.left_at IS NULL)",
+                Boolean.class, url, url, actorId));
+    }
+
+    /**
+     * Kiểm tra ảnh đại diện mới và trả về URL chuẩn hóa: phải là ảnh do chính actor tải lên, còn hiệu lực và chưa gửi
+     * trong tin nhắn (nếu không, thu hồi tin sẽ làm mất ảnh, hoặc ảnh chat riêng bị lộ ra ngoài).
+     */
+    public String requireAvatar(UUID actorId, String mediaUrl) {
+        if (!mediaUrl.matches("^/api/media/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "avatarMediaUrl is invalid");
+        }
+        UUID id = UUID.fromString(mediaUrl.substring("/api/media/".length()));
+        Boolean usable = jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM public.attachments a "
+                        + "WHERE a.id = ? AND a.uploader_id = ? AND a.kind = 'IMAGE' AND a.revoked_at IS NULL "
+                        + "AND NOT EXISTS(SELECT 1 FROM public.messages m WHERE m.attachment_id = a.id))",
+                Boolean.class, id, actorId);
+        if (!Boolean.TRUE.equals(usable)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "avatarMediaUrl must be your own uploaded image");
+        }
+        return "/api/media/" + id;
     }
 
     /** Đánh dấu thu hồi trong transaction gỡ tin, xóa tệp vật lý sau commit để rollback vẫn giữ được tệp. */

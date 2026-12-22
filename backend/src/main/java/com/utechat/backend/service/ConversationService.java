@@ -40,16 +40,19 @@ public class ConversationService {
     private final ContactPolicyService policy;
     private final SyncEventWriter syncEvents;
     private final ObjectMapper json;
+    private final MediaService mediaService;
 
     public ConversationService(
             JdbcTemplate jdbc,
             ContactPolicyService policy,
             SyncEventWriter syncEvents,
-            ObjectMapper json) {
+            ObjectMapper json,
+            MediaService mediaService) {
         this.jdbc = jdbc;
         this.policy = policy;
         this.syncEvents = syncEvents;
         this.json = json;
+        this.mediaService = mediaService;
     }
 
     /**
@@ -236,7 +239,31 @@ public class ConversationService {
             }
         }
 
+        if (req.avatarMediaUrl() != null) {
+            if (!"GROUP".equals(conv.type)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "Cannot set photo of a direct conversation");
+            }
+            if (!"ADMIN".equals(caller.role)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "NOT_ADMIN", "Only group admins can change the group photo");
+            }
+            String avatar = mediaService.requireAvatar(actorId, req.avatarMediaUrl());
+            jdbc.update("UPDATE conversations SET avatar_url = ? WHERE id = ?", avatar, conversationId);
+            emitConversationUpdatedToMembers(conversationId, loadActiveMemberIds(conversationId));
+        }
+
         return buildConversationDto(actorId, conversationId);
+    }
+
+    /** Báo cho mọi người đang chung hội thoại biết tên/ảnh của userId vừa đổi; gọi trong transaction cập nhật hồ sơ. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void notifyProfileChanged(UUID userId) {
+        List<UUID> ids = jdbc.queryForList(
+                "SELECT conversation_id FROM conversation_members WHERE user_id = ? AND left_at IS NULL "
+                        + "ORDER BY conversation_id", UUID.class, userId);
+        for (UUID id : ids) {
+            lockConversationOrThrow(id);
+            emitConversationUpdatedToMembers(id, loadActiveMemberIds(id));
+        }
     }
 
     /**

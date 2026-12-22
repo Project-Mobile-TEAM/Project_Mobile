@@ -80,7 +80,7 @@ public class ProfileFragment extends Fragment {
     /** Vẽ thông tin hồ sơ và đặt công tắc theo dữ liệu mới nhất từ repository. */
     private void render(@Nullable UserProfile p) {
         if (p == null) return;
-        binding.tvAvatar.setText(AuthValidator.initials(p.displayName));
+        com.utechat.ui.common.Avatars.bind(binding.tvAvatar, AuthValidator.initials(p.displayName), p.avatarUrl);
         binding.tvName.setText(p.displayName);
         binding.tvPhone.setText(AuthValidator.displayPhone(p.phone));
         rendering = true;
