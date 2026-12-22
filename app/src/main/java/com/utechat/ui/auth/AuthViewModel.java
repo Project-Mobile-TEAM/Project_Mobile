@@ -78,6 +78,9 @@ public class AuthViewModel extends ViewModel {
 
     public boolean isAwaitingSecondFactor() { return awaitingSecondFactor; }
 
+    /** Bỏ bước nhập mã để đăng nhập tài khoản khác; token tạm cũ bị repository xoá ở lần đăng nhập kế tiếp. */
+    public void cancelSecondFactor() { awaitingSecondFactor = false; }
+
     public LiveData<AuthResult<UserEntity>> login(String phoneE164, String password) {
         return Transformations.map(repository.login(phoneE164, password), result -> {
             awaitingSecondFactor = "NEED_2FA".equals(result.errorCode);

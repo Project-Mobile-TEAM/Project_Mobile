@@ -15,6 +15,7 @@
     <string name="friend_step_wrong">Chưa đúng. Còn %1$d lượt, đây là bộ mới.</string>
     <string name="friend_step_expires">Hết hạn sau %1$s</string>
     <string name="auth_two_factor_confirm">Xác nhận</string>
+    <string name="auth_two_factor_other_account">Dùng tài khoản khác</string>
     <string name="auth_error_code_invalid">Mã không đúng.</string>
     <string name="auth_no_account">Chưa có tài khoản?</string>
     <string name="auth_register">Đăng ký</string>

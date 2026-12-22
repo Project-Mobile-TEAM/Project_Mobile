@@ -2,6 +2,7 @@ package com.utechat.ui.auth;
 
 import android.os.Bundle;
 import android.view.*;
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.*;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
@@ -14,6 +15,10 @@ import com.utechat.databinding.FragmentLoginBinding;
 public class LoginFragment extends Fragment {
     private FragmentLoginBinding binding; // Binding chỉ sống trong vòng đời View của Fragment.
     private AuthViewModel viewModel;
+    // Đang nhập mã 2FA thì Back quay về ô số điện thoại thay vì rời ứng dụng.
+    private final OnBackPressedCallback backToPhone = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() { useOtherAccount(); }
+    };
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater,
             @Nullable ViewGroup container, @Nullable Bundle state) {
@@ -25,6 +30,8 @@ public class LoginFragment extends Fragment {
         viewModel = AuthViewModel.of(this);
         PhoneField.attach(binding.tilPhone, binding.etPhone);
         binding.btnLogin.setOnClickListener(v -> submit());
+        binding.btnOtherAccount.setOnClickListener(v -> useOtherAccount());
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backToPhone);
         showSecondFactor(viewModel.isAwaitingSecondFactor()); // Khôi phục bước nhập mã sau khi xoay màn hình.
         binding.btnGoRegister.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_login_to_register));
@@ -51,8 +58,20 @@ public class LoginFragment extends Fragment {
         binding.tvSecondFactorHint.setVisibility(on ? View.VISIBLE : View.GONE);
         binding.tvCodeLabel.setVisibility(on ? View.VISIBLE : View.GONE);
         binding.tilCode.setVisibility(on ? View.VISIBLE : View.GONE);
+        binding.btnOtherAccount.setVisibility(on ? View.VISIBLE : View.GONE);
+        backToPhone.setEnabled(on);
         binding.btnLogin.setText(on ? R.string.auth_two_factor_confirm : R.string.auth_login);
         if (!on) binding.etCode.setText("");
+    }
+
+    /** Bỏ phiên chờ mã 2FA, mở lại ô số điện thoại để đăng nhập tài khoản khác. */
+    private void useOtherAccount() {
+        if (!binding.btnLogin.isEnabled()) return; // Đang xác minh mã: chờ server trả lời.
+        viewModel.cancelSecondFactor();
+        binding.tilCode.setError(null);
+        binding.etPassword.setText("");
+        showSecondFactor(false);
+        binding.etPhone.requestFocus();
     }
 
     private void submitCode() {

@@ -15,6 +15,7 @@
     <string name="friend_step_wrong">That is not right. %1$d attempts left, here is a new set.</string>
     <string name="friend_step_expires">Expires in %1$s</string>
     <string name="auth_two_factor_confirm">Confirm</string>
+    <string name="auth_two_factor_other_account">Use another account</string>
     <string name="auth_error_code_invalid">The code is incorrect.</string>
     <string name="auth_no_account">Don’t have an account?</string>
     <string name="auth_register">Sign up</string>
