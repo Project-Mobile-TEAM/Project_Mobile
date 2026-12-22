@@ -81,6 +81,7 @@
     <plurals name="group_member_count">
         <item quantity="other">%1$d thành viên</item>
     </plurals>
+    <string name="group_change_photo">Đổi ảnh nhóm</string>
     <string name="group_rename">Đổi tên nhóm</string>
     <string name="group_mute">Tắt thông báo</string>
     <string name="group_add_members">Thêm thành viên</string>

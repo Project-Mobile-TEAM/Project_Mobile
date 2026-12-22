@@ -41,6 +41,7 @@ public interface ChatRepository {
     LiveData<ChatResult<String>> openOrCreateDirect(String peerUserId);
     LiveData<ChatResult<String>> createGroup(String title, List<String> memberIds);
     LiveData<ChatResult<Boolean>> renameGroup(String conversationId, String title);
+    LiveData<ChatResult<Boolean>> updateGroupAvatar(String conversationId, java.io.File jpeg);
     LiveData<ChatResult<Boolean>> setMuted(String conversationId, boolean muted);
     LiveData<ChatResult<Boolean>> addMembers(String conversationId, List<String> userIds);
     LiveData<ChatResult<Boolean>> removeOrLeaveMember(String conversationId, String targetUserId, @Nullable String successorUserId);

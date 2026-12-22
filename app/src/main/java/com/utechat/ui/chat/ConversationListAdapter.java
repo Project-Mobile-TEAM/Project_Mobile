@@ -16,6 +16,7 @@ import com.utechat.data.local.ReactionSeenStore;
 import com.utechat.data.local.dao.ConversationListItem;
 import com.utechat.data.local.entity.UserEntity;
 import com.utechat.databinding.ItemConversationBinding;
+import com.utechat.ui.common.Avatars;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -85,6 +86,8 @@ public class ConversationListAdapter extends ListAdapter<ConversationListItem, C
                 item.lastMessageRecalledAt);
         bindRow(b, item.getEffectiveTitle(), preview, group, item.conversation.getLastMessageAt(),
                 item.conversation.getUnreadCount(), item.conversation.getMuted());
+        Avatars.bind(b.avatar, group ? "" : initials(item.getEffectiveTitle()), item.getEffectiveAvatarUrl(),
+                group ? b.avatarGroup : null);
         Long seenValue = seenReactionTimestamps.get(ReactionSeenStore.key(meId, item.conversation.getId()));
         long seenAt = seenValue == null ? 0L : seenValue;
         if (item.latestReactionEmoji != null
@@ -115,8 +118,8 @@ public class ConversationListAdapter extends ListAdapter<ConversationListItem, C
                         long timeMillis, int unread, boolean muted) {
         Context c = b.getRoot().getContext();
         b.title.setText(title);
-        b.avatar.setText(group ? "" : initials(title));
         b.avatarGroup.setVisibility(group ? View.VISIBLE : View.GONE);
+        Avatars.bind(b.avatar, group ? "" : initials(title), null);
         b.preview.setText(preview);
         b.reactionNotice.setVisibility(View.GONE);
         b.time.setText(timeMillis > 0 ? formatTime(c, timeMillis) : "");
@@ -159,6 +162,7 @@ public class ConversationListAdapter extends ListAdapter<ConversationListItem, C
         }
         @Override public boolean areContentsTheSame(@NonNull ConversationListItem a, @NonNull ConversationListItem b) {
             return a.getEffectiveTitle().equals(b.getEffectiveTitle())
+                    && Objects.equals(a.getEffectiveAvatarUrl(), b.getEffectiveAvatarUrl())
                     && Objects.equals(a.lastMessageText, b.lastMessageText)
                     && Objects.equals(a.lastMessageType, b.lastMessageType)
                     && Objects.equals(a.lastMessageAttachmentJson, b.lastMessageAttachmentJson)

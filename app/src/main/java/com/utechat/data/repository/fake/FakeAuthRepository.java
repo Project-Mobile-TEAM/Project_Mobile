@@ -135,6 +135,15 @@ public class FakeAuthRepository implements AuthRepository, com.utechat.data.repo
         return new MutableLiveData<>(AuthResult.ok(updated));
     }
 
+    @Override public LiveData<AuthResult<UserProfile>> updateAvatar(java.io.File jpeg) {
+        UserProfile old = profile.getValue();
+        if (old == null) return new MutableLiveData<>(AuthResult.error("SESSION_EXPIRED"));
+        UserProfile updated = new UserProfile(old.id, old.phone, old.displayName, jpeg.getAbsolutePath(),
+                old.discoverable, old.allowMessagesFromNonContacts);
+        profile.setValue(updated);
+        return new MutableLiveData<>(AuthResult.ok(updated));
+    }
+
     @Override public LiveData<AuthResult<Boolean>> changePassword(String oldPassword, String newPassword) {
         if (!password.equals(oldPassword)) return new MutableLiveData<>(AuthResult.error("BAD_CREDENTIALS"));
         password = newPassword;

@@ -60,7 +60,7 @@
 | Method và đường dẫn | Body chính | Trả về | Mô tả |
 |---|---|---|---|
 | `GET /me` | — | `user` | Lấy thông tin cá nhân gồm: `id`, `phone`, `displayName`, `avatarUrl`, `discoverable`, `allowMessagesFromNonContacts`, `deletionScheduledAt` (null, hoặc thời điểm ISO-8601 bị xoá vĩnh viễn) |
-| `PATCH /me` | `displayName`, `avatarMediaUrl`, `discoverable`, `allowMessagesFromNonContacts` | `user` | Cập nhật hồ sơ và cài đặt quyền riêng tư nhắn tin người lạ |
+| `PATCH /me` | `displayName`, `avatarMediaUrl`, `discoverable`, `allowMessagesFromNonContacts` | `user` | Cập nhật hồ sơ và cài đặt quyền riêng tư nhắn tin người lạ. `avatarMediaUrl` lấy từ `POST /media` (ảnh do chính mình tải lên, chưa gửi trong tin nhắn). Đổi tên/ảnh phát `CONVERSATION_UPDATED` cho người chung hội thoại |
 | `POST /me/password` | `oldPassword`, `newPassword` | 204 | Đổi mật khẩu (thu hồi token của mọi thiết bị khác) |
 | `DELETE /me` | `password` | 204 | Yêu cầu xoá tài khoản: thu hồi mọi thiết bị ngay, sau **15 ngày** không huỷ thì xoá mềm vĩnh viễn (giải phóng SĐT, xoá toàn bộ dòng liên quan trong `contacts`) |
 | `POST /me/cancel-deletion` | — | 204 | Huỷ yêu cầu xoá khi đăng nhập lại trong 15 ngày chờ |
@@ -128,7 +128,7 @@ Sự kiện và dữ liệu nghiệp vụ phải cùng commit/rollback; SyncEven
 | `POST /conversations/direct` | `userId` | hội thoại 1-1 (tạo nếu chưa có, theo `direct_key`) | `403 CONTACT_REQUIRED` (nếu đối phương tắt nhận tin người lạ và chưa kết bạn), `403 BLOCKED` |
 | `POST /conversations/group` | `title`, `memberIds[]` | hội thoại nhóm (201) | `403 CONTACT_REQUIRED` (chỉ được thêm người đã kết bạn `ACCEPTED`) |
 | `GET /conversations/{id}` | — | chi tiết kèm thành viên và vai trò | `403 FORBIDDEN` |
-| `PATCH /conversations/{id}` | `title`, `muted` | hội thoại (đổi tên cần `ADMIN`) | `403 NOT_ADMIN` |
+| `PATCH /conversations/{id}` | `title`, `muted`, `avatarMediaUrl` | hội thoại (đổi tên, đổi ảnh nhóm cần `ADMIN`; ảnh phải do chính mình tải lên và chưa gửi trong tin nhắn) | `403 NOT_ADMIN` |
 | `POST /conversations/{id}/members` | `userIds[]` | 204 (`ADMIN`) | `403 CONTACT_REQUIRED` (chỉ thêm người đã kết bạn `ACCEPTED`), `403 NOT_ADMIN` |
 | `DELETE /conversations/{id}/members/{userId}?successorUserId=` | — | 204 (`ADMIN`, hoặc chính mình = rời nhóm; nếu là `ADMIN` duy nhất còn thành viên khác bắt buộc truyền `successorUserId` để bàn giao trong cùng transaction, nếu không trả `409 ADMIN_HANDOVER_REQUIRED`) | `403 FORBIDDEN`, `403 NOT_A_MEMBER`, `409 ADMIN_HANDOVER_REQUIRED` |
 | `PUT /conversations/{id}/members/{userId}/role` | `role` | 204 (`ADMIN`) | `403 NOT_ADMIN` |

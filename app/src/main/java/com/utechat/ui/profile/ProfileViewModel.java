@@ -33,6 +33,24 @@ public class ProfileViewModel extends ViewModel {
         return repository.updateProfile(displayName, allowMessages, discoverable);
     }
 
+    /** Đang tải ảnh lên; nằm ở ViewModel nên xoay màn hình không làm dở việc đổi ảnh. */
+    public final androidx.lifecycle.MutableLiveData<Boolean> avatarBusy = new androidx.lifecycle.MutableLiveData<>(false);
+    /** Kết quả đổi ảnh chờ hiện thông báo: chuỗi rỗng là thành công, còn lại là mã lỗi. */
+    public final androidx.lifecycle.MutableLiveData<String> avatarResult = new androidx.lifecycle.MutableLiveData<>();
+
+    public void changeAvatar(java.io.File jpeg) {
+        LiveData<AuthResult<UserProfile>> call = repository.updateAvatar(jpeg);
+        call.observeForever(new androidx.lifecycle.Observer<AuthResult<UserProfile>>() {
+            @Override public void onChanged(AuthResult<UserProfile> r) {
+                if (r == null) return;
+                call.removeObserver(this);
+                finishAvatar(r.isSuccess() ? "" : r.errorCode);
+            }
+        });
+    }
+
+    public void finishAvatar(String result) { avatarBusy.setValue(false); avatarResult.setValue(result); }
+
     public LiveData<AuthResult<Boolean>> changePassword(String oldPassword, String newPassword) {
         return repository.changePassword(oldPassword, newPassword);
     }

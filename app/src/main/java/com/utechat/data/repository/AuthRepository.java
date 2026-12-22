@@ -44,6 +44,8 @@ public interface AuthRepository {
     LiveData<UserProfile> getProfile();
     // Sửa tên và cờ riêng tư (PATCH /me).
     LiveData<AuthResult<UserProfile>> updateProfile(String displayName, boolean allowMessagesFromNonContacts, boolean discoverable);
+    // Đổi ảnh đại diện: tải tệp JPEG đã cắt vuông lên rồi PATCH /me; tệp tạm được xóa khi xong.
+    LiveData<AuthResult<UserProfile>> updateAvatar(java.io.File jpeg);
     // Đổi mật khẩu (POST /me/password); lỗi BAD_CREDENTIALS nếu mật khẩu hiện tại sai.
     LiveData<AuthResult<Boolean>> changePassword(String oldPassword, String newPassword);
     // Yêu cầu xoá tài khoản (DELETE /me, F-08) sau khi nhập lại mật khẩu: server chờ 15 ngày rồi mới xoá vĩnh viễn;

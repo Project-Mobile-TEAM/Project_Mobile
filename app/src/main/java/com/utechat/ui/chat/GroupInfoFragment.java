@@ -8,6 +8,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.PopupMenu;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -24,8 +27,10 @@ import com.utechat.R;
 import com.utechat.data.local.entity.ConversationEntity;
 import com.utechat.data.local.entity.ConversationMemberEntity;
 import com.utechat.data.local.entity.UserEntity;
+import com.utechat.data.media.AvatarImage;
 import com.utechat.databinding.FragmentGroupInfoBinding;
 import com.utechat.databinding.ItemSettingRowBinding;
+import com.utechat.ui.common.Avatars;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +40,13 @@ public class GroupInfoFragment extends Fragment {
     private FragmentGroupInfoBinding binding;
     private GroupInfoViewModel vm;
     private GroupMembersAdapter adapter;
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri == null) return;
+                GroupInfoViewModel target = vm;
+                AvatarImage.prepare(requireContext(), uri, target::changeAvatar,
+                        code -> target.notice.setValue(ChatErrors.message(code)));
+            });
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent, @Nullable Bundle state) {
         binding = FragmentGroupInfoBinding.inflate(inflater, parent, false);
@@ -49,6 +61,15 @@ public class GroupInfoFragment extends Fragment {
         row(binding.rowRename, R.drawable.ic_edit, getString(R.string.group_rename), false);
         binding.rowRename.chevron.setVisibility(View.VISIBLE);
         binding.rowRename.getRoot().setOnClickListener(v -> showRename());
+        row(binding.rowPhoto, R.drawable.ic_camera, getString(R.string.group_change_photo), false);
+        // ic_camera vốn màu trắng cho huy hiệu nên phải tô lại trên nền xám.
+        binding.rowPhoto.icon.setImageTintList(ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(), R.color.ute_avatar_text)));
+        binding.rowPhoto.chevron.setVisibility(View.VISIBLE);
+        View.OnClickListener pick = v -> pickPhoto.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build());
+        binding.rowPhoto.getRoot().setOnClickListener(pick);
+        binding.groupAvatarBox.setOnClickListener(pick);
         row(binding.rowMute, R.drawable.ic_bell, getString(R.string.group_mute), false);
         binding.rowMute.toggle.setVisibility(View.VISIBLE);
         binding.rowMute.getRoot().setOnClickListener(v -> {
@@ -97,6 +118,10 @@ public class GroupInfoFragment extends Fragment {
         String title = c == null || c.getTitle() == null ? "" : c.getTitle();
         binding.toolbar.setTitle(R.string.group_info);
         binding.groupTitle.setText(title);
+        Avatars.bind(binding.groupAvatar, "", c == null ? null : c.getAvatarUrl(), binding.groupAvatarIcon);
+        binding.groupAvatarBox.setClickable(admin);
+        binding.groupAvatarBadge.setVisibility(admin ? View.VISIBLE : View.GONE);
+        binding.rowPhoto.getRoot().setVisibility(admin ? View.VISIBLE : View.GONE);
         binding.groupCount.setText(getResources().getQuantityString(R.plurals.group_member_count, active.size(), active.size()));
         binding.rowMute.toggle.setChecked(c != null && c.getMuted());
         binding.rowRename.getRoot().setVisibility(admin ? View.VISIBLE : View.GONE);
@@ -107,7 +132,9 @@ public class GroupInfoFragment extends Fragment {
         for (ConversationMemberEntity m : active) {
             boolean isMe = m.getUserId().equals(me);
             String name = isMe ? getString(R.string.group_you_suffix, name(m.getUserId())) : name(m.getUserId());
-            rows.add(new GroupMembersAdapter.Row(m.getUserId(), name, "ADMIN".equals(m.getRole()), admin && !isMe));
+            Map<String, UserEntity> users = vm.getUsers().getValue();
+            UserEntity user = users == null ? null : users.get(m.getUserId());
+            rows.add(new GroupMembersAdapter.Row(m.getUserId(), name, user == null ? null : user.getAvatarUrl(), "ADMIN".equals(m.getRole()), admin && !isMe));
         }
         // Mình đứng đầu, rồi admin, rồi theo tên (giống Figma).
         rows.sort((a, b) -> {

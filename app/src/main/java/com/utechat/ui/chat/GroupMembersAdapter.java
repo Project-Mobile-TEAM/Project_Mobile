@@ -13,7 +13,7 @@ import java.util.function.BiConsumer;
 
 /** Thành viên đang ở trong nhóm; nút ba chấm chỉ hiện khi mình là admin và dòng đó không phải mình. */
 public class GroupMembersAdapter extends ListAdapter<GroupMembersAdapter.Row, GroupMembersAdapter.Holder> {
-    public record Row(String userId, String name, boolean admin, boolean actions) { }
+    public record Row(String userId, String name, String avatarUrl, boolean admin, boolean actions) { }
 
     private final BiConsumer<Row, View> onActions;
 
@@ -34,7 +34,7 @@ public class GroupMembersAdapter extends ListAdapter<GroupMembersAdapter.Row, Gr
     @Override public void onBindViewHolder(@NonNull Holder h, int position) {
         Row r = getItem(position);
         h.b.name.setText(r.name());
-        h.b.avatar.setText(ConversationListAdapter.initials(r.name()));
+        com.utechat.ui.common.Avatars.bind(h.b.avatar, ConversationListAdapter.initials(r.name()), r.avatarUrl());
         h.b.role.setVisibility(r.admin() ? View.VISIBLE : View.GONE);
         h.b.actions.setVisibility(r.actions() ? View.VISIBLE : View.GONE);
         h.b.actions.setContentDescription(h.itemView.getContext().getString(R.string.group_member_actions, r.name()));

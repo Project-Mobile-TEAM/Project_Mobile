@@ -242,6 +242,20 @@ public class FakeChatRepository implements ChatRepository {
     }
 
     @Override
+    public LiveData<ChatResult<Boolean>> updateGroupAvatar(String conversationId, java.io.File jpeg) {
+        for (ConversationEntity c : conversations) {
+            if (c.getId().equals(conversationId)) {
+                c.setAvatarUrl(jpeg.getAbsolutePath());
+                MutableLiveData<ConversationEntity> single = conversationByIdStreams.get(conversationId);
+                if (single != null) single.setValue(c);
+                refreshSummaries();
+                return new MutableLiveData<>(ChatResult.ok(true));
+            }
+        }
+        return new MutableLiveData<>(ChatResult.error("NOT_FOUND"));
+    }
+
+    @Override
     public LiveData<ChatResult<Boolean>> setMuted(String conversationId, boolean muted) {
         for (ConversationEntity c : conversations) {
             if (c.getId().equals(conversationId)) {

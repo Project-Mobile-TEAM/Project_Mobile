@@ -15,7 +15,8 @@ public class ContactRowsAdapter extends ListAdapter<ContactsAdapter.Row,ContactR
         public boolean areItemsTheSame(@NonNull ContactsAdapter.Row a,@NonNull ContactsAdapter.Row b) { return a.key().equals(b.key()); }
         public boolean areContentsTheSame(@NonNull ContactsAdapter.Row a,@NonNull ContactsAdapter.Row b) {
             return Objects.equals(a.name(),b.name())&&Objects.equals(a.detail(),b.detail())&&Objects.equals(a.target(),b.target())
-                    &&a.actions().equals(b.actions())&&Objects.equals(a.user()==null?null:a.user().id,b.user()==null?null:b.user().id);
+                    &&a.actions().equals(b.actions())&&Objects.equals(a.user()==null?null:a.user().id,b.user()==null?null:b.user().id)
+                    &&Objects.equals(a.user()==null?null:a.user().avatarUrl,b.user()==null?null:b.user().avatarUrl);
         }
     };
     private final ContactsAdapter.Action listener;
@@ -39,7 +40,7 @@ public class ContactRowsAdapter extends ListAdapter<ContactsAdapter.Row,ContactR
 
     @Override public void onBindViewHolder(@NonNull Holder h,int position) {
         ContactsAdapter.Row r=getItem(position);
-        h.b.avatar.setText(ContactsText.initials(r.name()));
+        com.utechat.ui.common.Avatars.bind(h.b.avatar,ContactsText.initials(r.name()),r.user()==null?null:r.user().avatarUrl);
         h.b.name.setText(r.name());
         h.b.detail.setText(r.detail());
         h.b.detail.setVisibility(r.detail()==null||r.detail().isBlank()?View.GONE:View.VISIBLE);

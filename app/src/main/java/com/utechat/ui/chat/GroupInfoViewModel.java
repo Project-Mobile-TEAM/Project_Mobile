@@ -102,6 +102,8 @@ public class GroupInfoViewModel extends ViewModel {
         run(chat.renameGroup(conversationId, t));
     }
 
+    public void changeAvatar(java.io.File jpeg) { run(chat.updateGroupAvatar(conversationId, jpeg)); }
+
     /** Tắt thông báo chỉ áp dụng cho riêng mình, không sinh tin SYSTEM (D-09). */
     public void setMuted(boolean muted) { run(chat.setMuted(conversationId, muted)); }
     public void addMembers(List<String> ids) { if (!ids.isEmpty()) run(chat.addMembers(conversationId, ids)); }

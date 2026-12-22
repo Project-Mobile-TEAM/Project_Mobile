@@ -247,6 +247,18 @@ public class RealAuthRepository implements AuthRepository {
                 dto -> { apply(dto); return profile.getValue(); });
     }
 
+    @Override public LiveData<AuthResult<UserProfile>> updateAvatar(java.io.File jpeg) {
+        String token = session.getToken();
+        if (token == null) return new MutableLiveData<>(AuthResult.error("SESSION_EXPIRED"));
+        return androidx.lifecycle.Transformations.switchMap(
+                call(com.utechat.data.media.AvatarImage.upload(token, jpeg), r -> r.mediaUrl), up -> {
+                    jpeg.delete();
+                    if (!up.isSuccess()) return new MutableLiveData<>(AuthResult.error(up.errorCode));
+                    return call(api.updateMe(new UpdateProfileRequest(up.data)),
+                            dto -> { apply(dto); return profile.getValue(); });
+                });
+    }
+
     @Override public LiveData<AuthResult<Boolean>> deleteAccount(String password) {
         return call(api.deleteMe(new DeleteAccountRequest(password)), v -> { clearLocal(); return true; });
     }

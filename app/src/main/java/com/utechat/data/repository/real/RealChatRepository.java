@@ -23,9 +23,11 @@ import com.utechat.data.local.entity.StickerEntity;
 import com.utechat.data.local.entity.StickerPackEntity;
 import com.utechat.data.local.entity.SyncStateEntity;
 import com.utechat.data.local.entity.UserEntity;
+import com.utechat.data.media.AvatarImage;
 import com.utechat.data.media.MediaPreparationHelper;
 import com.utechat.data.remote.api.ChatApi;
 import com.utechat.data.remote.model.ChatDtos;
+import com.utechat.data.remote.model.MediaDtos;
 import com.utechat.data.repository.ChatRepository;
 import com.utechat.data.repository.ChatResult;
 import com.utechat.data.session.SessionManager;
@@ -276,26 +278,43 @@ public class RealChatRepository implements ChatRepository {
 
     @Override
     public LiveData<ChatResult<Boolean>> renameGroup(String conversationId, String title) {
-        return runConversationUpdateMutation(conversationId, new ChatDtos.UpdateConversationRequest(title, null));
+        return runConversationUpdateMutation(conversationId, new ChatDtos.UpdateConversationRequest(title, null, null), null);
+    }
+
+    @Override
+    public LiveData<ChatResult<Boolean>> updateGroupAvatar(String conversationId, File jpeg) {
+        return runConversationUpdateMutation(conversationId, new ChatDtos.UpdateConversationRequest(null, null, null), jpeg);
     }
 
     @Override
     public LiveData<ChatResult<Boolean>> setMuted(String conversationId, boolean muted) {
-        return runConversationUpdateMutation(conversationId, new ChatDtos.UpdateConversationRequest(null, muted));
+        return runConversationUpdateMutation(conversationId, new ChatDtos.UpdateConversationRequest(null, muted, null), null);
     }
 
+    /** avatar khác null: tải ảnh lên trước rồi PATCH bằng mediaUrl nhận được. */
     private LiveData<ChatResult<Boolean>> runConversationUpdateMutation(
-            String conversationId, ChatDtos.UpdateConversationRequest request) {
+            String conversationId, ChatDtos.UpdateConversationRequest request, @Nullable File avatar) {
         MutableLiveData<ChatResult<Boolean>> out = new MutableLiveData<>();
         String sessionKey = session.sessionKey();
         String meId = session.getUserId();
-        if (sessionKey == null || meId == null) {
+        String token = session.getToken();
+        if (sessionKey == null || meId == null || token == null) {
             postResult(out, ChatResult.error("UNAUTHENTICATED"));
             return out;
         }
         networkExecutor.execute(() -> {
             try {
-                Response<ChatDtos.ConversationDto> res = api.updateConversation(conversationId, request).execute();
+                ChatDtos.UpdateConversationRequest body = request;
+                if (avatar != null) {
+                    Response<MediaDtos.MediaUploadResponse> up = AvatarImage.upload(token, avatar).execute();
+                    if (!sessionKey.equals(session.sessionKey())) return;
+                    if (!up.isSuccessful() || up.body() == null) {
+                        postResult(out, parseErrorResult(up));
+                        return;
+                    }
+                    body = new ChatDtos.UpdateConversationRequest(null, null, up.body().mediaUrl);
+                }
+                Response<ChatDtos.ConversationDto> res = api.updateConversation(conversationId, body).execute();
                 if (!sessionKey.equals(session.sessionKey())) return;
                 if (res.isSuccessful() && res.body() != null) {
                     ChatDtos.ConversationDto dto = res.body();
@@ -316,6 +335,8 @@ public class RealChatRepository implements ChatRepository {
                 }
             } catch (IOException e) {
                 postResult(out, ChatResult.error("NETWORK"));
+            } finally {
+                if (avatar != null) avatar.delete();
             }
         });
         return out;

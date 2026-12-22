@@ -614,7 +614,9 @@ public class MessageAdapter extends ListAdapter<MessageEntity, RecyclerView.View
         senderView.setVisibility(group ? View.VISIBLE : View.GONE);
         senderView.setText(name);
         avatarView.setVisibility(group ? View.VISIBLE : View.GONE);
-        avatarView.setText(ConversationListAdapter.initials(name));
+        UserEntity sender = users == null || m.getSenderId() == null ? null : users.get(m.getSenderId());
+        com.utechat.ui.common.Avatars.bind(avatarView, ConversationListAdapter.initials(name),
+                group && sender != null ? sender.getAvatarUrl() : null);
     }
 
     private static void bindFailedRow(Context c, MessageEntity m, TextView failedView) {

@@ -52,7 +52,7 @@ public class MemberSelectAdapter extends ListAdapter<UserEntity, MemberSelectAda
         String name = u.getDisplayName() == null ? "" : u.getDisplayName();
         h.b.name.setText(name);
         h.b.detail.setText(u.getPhone());
-        h.b.avatar.setText(ConversationListAdapter.initials(name));
+        com.utechat.ui.common.Avatars.bind(h.b.avatar, ConversationListAdapter.initials(name), u.getAvatarUrl());
         h.b.check.setVisibility(selectable ? View.VISIBLE : View.GONE);
         h.b.check.setChecked(selected.contains(u.getId()));
         h.itemView.setOnClickListener(v -> onClick.accept(u));
@@ -61,7 +61,8 @@ public class MemberSelectAdapter extends ListAdapter<UserEntity, MemberSelectAda
     private static final DiffUtil.ItemCallback<UserEntity> DIFF = new DiffUtil.ItemCallback<>() {
         @Override public boolean areItemsTheSame(@NonNull UserEntity a, @NonNull UserEntity b) { return a.getId().equals(b.getId()); }
         @Override public boolean areContentsTheSame(@NonNull UserEntity a, @NonNull UserEntity b) {
-            return Objects.equals(a.getDisplayName(), b.getDisplayName()) && Objects.equals(a.getPhone(), b.getPhone());
+            return Objects.equals(a.getDisplayName(), b.getDisplayName()) && Objects.equals(a.getPhone(), b.getPhone())
+                    && Objects.equals(a.getAvatarUrl(), b.getAvatarUrl());
         }
     };
 }

@@ -20,8 +20,8 @@ public final class MessagingDtos {
     public record CreateGroupRequest(String title, List<String> memberIds) {
     }
 
-    /** Yêu cầu cập nhật tên nhóm (ADMIN) hoặc bật/tắt thông báo cá nhân (muted). */
-    public record UpdateConversationRequest(String title, Boolean muted) {
+    /** Yêu cầu cập nhật tên, ảnh nhóm (ADMIN) hoặc bật/tắt thông báo cá nhân (muted). */
+    public record UpdateConversationRequest(String title, Boolean muted, String avatarMediaUrl) {
     }
 
     /** Yêu cầu thêm một hoặc nhiều bạn bè ACCEPTED vào nhóm chat. */

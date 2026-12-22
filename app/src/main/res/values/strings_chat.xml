@@ -89,6 +89,7 @@
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>
     </plurals>
+    <string name="group_change_photo">Change group photo</string>
     <string name="group_rename">Rename group</string>
     <string name="group_mute">Mute notifications</string>
     <string name="group_add_members">Add members</string>
