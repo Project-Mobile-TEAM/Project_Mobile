@@ -255,6 +255,23 @@ public class ChatViewModelTest {
         verify(r, times(2)).sendTypingStop("c1");
     }
 
+    @Test
+    public void vietnameseTextOnlyOffersEnglishTranslation() {
+        MessageEntity message = new MessageEntity();
+        message.setType("TEXT");
+        for (String vietnamese : new String[] {"Hẹn gặp bạn", "xin chào", "ĐI HỌC", "ho\u0323c"}) {
+            message.setText(vietnamese);
+            var actions = MessageActionBottomSheet.computeVisibility(message, "me", false, false, false, 0);
+            assertFalse(vietnamese, actions.showTranslateVi);
+            assertTrue(vietnamese, actions.showTranslateEn);
+        }
+        for (String other : new String[] {"See you at the café", "ok"}) {
+            message.setText(other);
+            var actions = MessageActionBottomSheet.computeVisibility(message, "me", false, false, false, 0);
+            assertTrue(other, actions.showTranslateVi && actions.showTranslateEn);
+        }
+    }
+
     @Test public void messageActionVisibilityRespectsSenderTimeTypeAndMembership() {
         long now = 200_000_000L;
         MessageEntity message = msg("me", "TEXT", "SENT");

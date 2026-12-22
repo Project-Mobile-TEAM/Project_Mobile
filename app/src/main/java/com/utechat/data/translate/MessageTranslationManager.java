@@ -210,7 +210,11 @@ public class MessageTranslationManager {
                 return;
             }
             MessageTranslationEntity cached = translationDao.findSync(messageKey, normalizedTarget);
-            if (cached != null && cached.getTranslatedText() != null && !cached.getTranslatedText().isEmpty()) {
+            // Bản dịch cũ của tin nhiều dòng bị gộp thành một dòng và mất câu: bỏ qua để dịch lại.
+            boolean flattened = cached != null && cached.getTranslatedText() != null
+                    && sourceText.trim().contains("\n") && !cached.getTranslatedText().contains("\n");
+            if (cached != null && cached.getTranslatedText() != null && !cached.getTranslatedText().isEmpty()
+                    && !flattened) {
                 deliverIfCurrent(sessionKey, callback,
                         TranslationUpdate.translated(cached.getTranslatedText(), normalizedTarget));
                 return;
@@ -306,7 +310,8 @@ public class MessageTranslationManager {
         if (!sessionKey.equals(session.sessionKey())) {
             return;
         }
-        translator.translate(sourceLang, targetLang, sourceText, new MessageTranslator.TranslateCallback() {
+        translateLines(sourceLang, targetLang, sourceText.trim().split("\\R", -1), 0, new StringBuilder(),
+                new MessageTranslator.TranslateCallback() {
             @Override
             public void onSuccess(@NonNull String translatedText) {
                 diskExecutor.execute(() -> {
@@ -328,6 +333,39 @@ public class MessageTranslationManager {
             @Override
             public void onError(@NonNull String reason) {
                 deliverIfCurrent(sessionKey, callback, TranslationUpdate.error(ERR_TRANSLATE_FAILED));
+            }
+        });
+    }
+
+    /** Dịch lần lượt từng dòng rồi ghép lại: ML Kit bỏ dấu xuống dòng, đưa cả tin vào thì các câu dính nhau và mất nghĩa. */
+    private void translateLines(
+            @NonNull String sourceLang,
+            @NonNull String targetLang,
+            @NonNull String[] lines,
+            int index,
+            @NonNull StringBuilder out,
+            @NonNull MessageTranslator.TranslateCallback callback) {
+        if (index > 0 && index < lines.length) {
+            out.append('\n');
+        }
+        if (index >= lines.length) {
+            callback.onSuccess(out.toString());
+            return;
+        }
+        if (lines[index].trim().isEmpty()) {
+            translateLines(sourceLang, targetLang, lines, index + 1, out, callback);
+            return;
+        }
+        translator.translate(sourceLang, targetLang, lines[index].trim(), new MessageTranslator.TranslateCallback() {
+            @Override
+            public void onSuccess(@NonNull String translatedText) {
+                out.append(translatedText);
+                translateLines(sourceLang, targetLang, lines, index + 1, out, callback);
+            }
+
+            @Override
+            public void onError(@NonNull String reason) {
+                callback.onError(reason);
             }
         });
     }

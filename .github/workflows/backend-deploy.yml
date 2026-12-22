@@ -16,22 +16,32 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # Thiếu key thì báo rõ ngay, thay vì build xong mới lỗi khó hiểu ở bước SSH.
+      - name: Kiểm tra secret
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          if [ -z "$EC2_SSH_KEY" ]; then
+            echo "::error::Chưa có secret EC2_SSH_KEY. Thêm ở Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
-      # shortcut: bỏ test (cần Postgres/Supabase), chạy test ở máy dev; thêm job test riêng khi có DB cho CI.
-      - name: Build jar
+      # Test (PostgreSQL nhúng) phải đạt thì mới được deploy.
+      - name: Test và build jar
         working-directory: backend
-        run: bash ./mvnw -B -ntp -DskipTests package
+        run: bash ./mvnw -B -ntp verify
       - name: Upload and restart
         env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
+          # Địa chỉ server không phải bí mật (đã có trong gradle.properties); đổi server thì đặt secret để ghi đè.
+          EC2_HOST: ${{ secrets.EC2_HOST || '16.178.116.241' }}
+          EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
           install -m 600 /dev/null key.pem && printf '%s\n' "$EC2_SSH_KEY" > key.pem

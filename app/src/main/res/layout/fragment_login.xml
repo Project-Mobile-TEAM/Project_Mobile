@@ -67,6 +67,10 @@
                 style="@style/Widget.UTEChat.PrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginStart="20dp" android:layout_marginEnd="20dp" android:layout_marginTop="24dp"
                 android:minHeight="50dp" app:cornerRadius="12dp" android:text="@string/auth_login" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btn_other_account" android:visibility="gone"
+                style="@style/Widget.UTEChat.LinkButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal" android:layout_marginTop="8dp"
+                android:minHeight="48dp" android:text="@string/auth_two_factor_other_account" />
 
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:layout_marginTop="8dp" android:orientation="horizontal">

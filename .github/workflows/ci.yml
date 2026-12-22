@@ -1,0 +1,69 @@
+name: CI
+
+# Chạy cho mọi nhánh; không cần secret nào.
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android (unit test + APK)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25' # Khớp gradle/gradle-daemon-jvm.properties.
+          cache: gradle
+      - name: Test và build APK debug (nối server chung)
+        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain
+      - name: Lưu APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: utechat-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Lưu báo cáo test khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-test-report
+          path: app/build/reports/tests/
+          retention-days: 7
+
+  backend:
+    name: Backend (test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # Test dùng PostgreSQL nhúng, không cần Supabase hay file .env.
+      - name: Test backend
+        working-directory: backend
+        run: bash ./mvnw -B -ntp verify
+      - name: Lưu báo cáo test khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-report
+          path: backend/target/surefire-reports/
+          retention-days: 7

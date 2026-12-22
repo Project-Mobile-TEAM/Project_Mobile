@@ -56,6 +56,7 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding; // ViewBinding thay findViewById và kiểm tra ID khi build.
     private androidx.appcompat.app.AlertDialog deletionDialog; // Thông báo "tài khoản đang chờ xoá", chỉ hiện một cái.
     @Nullable private NavController navController;
+    private boolean topLevelDestination; // Đang ở một trong ba màn có thanh tab.
 
     // Yêu cầu điều hướng từ thông báo đang chờ; gắn chặt với sessionKey nguồn để chống rò rỉ xuyên tài khoản (T-06-24).
     @Nullable private PendingNotificationRequest pendingNotification;
@@ -115,7 +116,9 @@ public class MainActivity extends AppCompatActivity {
             // Phần inset trên cùng do status_bg đảm nhiệm (xanh) để thanh tiêu đề liền mạch với status bar.
             binding.statusBg.getLayoutParams().height = bars.top;
             binding.statusBg.requestLayout();
-            return insets;
+            updateBottomNav(insets);
+            // Đã chừa đủ chỗ ở đây; chuyển tiếp thì BottomNavigationView cộng thêm lần nữa và phình che cả màn hình.
+            return WindowInsetsCompat.CONSUMED;
         });
 
         NavHostFragment host = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.nav_host_fragment);
@@ -159,7 +162,8 @@ public class MainActivity extends AppCompatActivity {
             int id = destination.getId();
             // Auth/Splash/detail/call không hiển thị tab để người dùng không đi tắt qua xác thực.
             boolean topLevel = id == R.id.chatListFragment || id == R.id.contactsListFragment || id == R.id.profileFragment;
-            binding.bottomNav.setVisibility(topLevel ? View.VISIBLE : View.GONE);
+            topLevelDestination = topLevel;
+            updateBottomNav(ViewCompat.getRootWindowInsets(binding.main));
 
             boolean loggedInDest = isLoggedInDestination(destination);
             boolean hasToken = SessionManager.get().hasToken();
@@ -196,6 +200,12 @@ public class MainActivity extends AppCompatActivity {
             binding.main.setBackgroundResource(splash ? R.drawable.bg_splash : R.color.ute_background);
             WindowCompat.getInsetsController(getWindow(), binding.main).setAppearanceLightStatusBars(false);
         });
+    }
+
+    /** Chỉ hiện tab ở ba màn gốc và khi bàn phím đang đóng, để ô tìm kiếm còn chỗ hiện kết quả. */
+    private void updateBottomNav(@Nullable WindowInsetsCompat insets) {
+        boolean keyboardOpen = insets != null && insets.isVisible(WindowInsetsCompat.Type.ime());
+        binding.bottomNav.setVisibility(topLevelDestination && !keyboardOpen ? View.VISIBLE : View.GONE);
     }
 
     @Override

@@ -306,6 +306,17 @@ public class ChatRoomFragment extends Fragment {
             @Override public void afterTextChanged(Editable e) { }
         };
         binding.input.addTextChangedListener(inputWatcher);
+        // Màn ngang + bàn phím chỉ còn một dải thấp: ẩn tiêu đề, giới hạn ô nhập để tin cuối và nút Gửi còn chỗ.
+        int compactHeight = Math.round(200 * getResources().getDisplayMetrics().density);
+        binding.getRoot().addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t == ob - ot) return;
+            boolean compact = b - t < compactHeight;
+            v.post(() -> { // Đổi bố cục ngay trong lượt layout sẽ bị bỏ qua.
+                if (binding == null) return;
+                binding.toolbar.setVisibility(compact ? View.GONE : View.VISIBLE);
+                binding.input.setMaxLines(compact ? 2 : 5);
+            });
+        });
         bindStickerTray();
         binding.send.setOnClickListener(v -> {
             String text = binding.input.getText().toString();
