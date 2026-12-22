@@ -25,6 +25,7 @@ import com.utechat.ui.common.Avatars;
 public class EditProfileFragment extends Fragment {
     private FragmentEditProfileBinding binding;
     private ProfileViewModel viewModel;
+    @Nullable private String avatarUrl;
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
                 if (uri == null) return;
@@ -69,14 +70,14 @@ public class EditProfileFragment extends Fragment {
             binding.etPhone.setText(AuthValidator.displayPhone(p.phone));
             // Chỉ điền tên lần đầu; sau xoay màn hình EditText tự khôi phục nội dung người dùng đang gõ.
             if (state == null && binding.etName.length() == 0) binding.etName.setText(p.displayName);
+            avatarUrl = p.avatarUrl;
             renderAvatar();
         });
     }
 
     private void renderAvatar() {
-        UserProfile p = viewModel.getProfile().getValue();
-        Avatars.bind(binding.tvAvatar, AuthValidator.initials(String.valueOf(binding.etName.getText())),
-                p == null ? null : p.avatarUrl);
+        // Không gọi getProfile() ở đây: mỗi lần gọi là một GET /me, kết quả lại vẽ ảnh và lặp vô hạn.
+        Avatars.bind(binding.tvAvatar, AuthValidator.initials(String.valueOf(binding.etName.getText())), avatarUrl);
     }
 
     private void save() {

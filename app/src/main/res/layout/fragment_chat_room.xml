@@ -6,6 +6,7 @@
 
     <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="?attr/actionBarSize"
+        android:paddingBottom="4dp"
         app:buttonGravity="center_vertical" app:subtitleTextAppearance="@style/TextAppearance.UTEChat.ToolbarSubtitle"
         app:navigationIcon="@drawable/ic_arrow_back" app:navigationContentDescription="@string/chat_back"
         app:subtitleTextColor="@color/ute_on_bar" />

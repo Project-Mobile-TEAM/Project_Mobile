@@ -34,7 +34,8 @@ public class GroupMembersAdapter extends ListAdapter<GroupMembersAdapter.Row, Gr
     @Override public void onBindViewHolder(@NonNull Holder h, int position) {
         Row r = getItem(position);
         h.b.name.setText(r.name());
-        com.utechat.ui.common.Avatars.bind(h.b.avatar, ConversationListAdapter.initials(r.name()), r.avatarUrl());
+        // Bỏ hậu tố "(Bạn)" trước khi lấy chữ cái đầu.
+        com.utechat.ui.common.Avatars.bind(h.b.avatar, ConversationListAdapter.initials(r.name().replaceFirst("\\s*\\([^()]*\\)$", "")), r.avatarUrl());
         h.b.role.setVisibility(r.admin() ? View.VISIBLE : View.GONE);
         h.b.actions.setVisibility(r.actions() ? View.VISIBLE : View.GONE);
         h.b.actions.setContentDescription(h.itemView.getContext().getString(R.string.group_member_actions, r.name()));
