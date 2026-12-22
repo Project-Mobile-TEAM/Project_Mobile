@@ -11,7 +11,9 @@ import com.utechat.R;
 import com.utechat.data.local.entity.MessageEntity;
 import com.utechat.data.translate.MessageTranslator;
 import com.utechat.databinding.DialogMessageActionsBinding;
+import java.text.Normalizer;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /** Menu nhấn giữ dùng chung cho các loại tin nhắn. */
 public final class MessageActionBottomSheet {
@@ -28,6 +30,9 @@ public final class MessageActionBottomSheet {
         void onDeleteForMe();
     }
 
+    private static final Pattern VIETNAMESE_LETTER = Pattern.compile(
+            "[ăâđêôơưàáãèìíĩòóõùúũý\u1EA0-\u1EF9]", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
     /** Quyền hiển thị trên thiết bị. Backend vẫn kiểm tra quyền và thời hạn khi xử lý yêu cầu. */
     public static final class ActionVisibility {
         public final boolean showEmojiBar;
@@ -37,9 +42,10 @@ public final class MessageActionBottomSheet {
         public final boolean showRecall;
         public final boolean showDeleteForMe;
 
-        private ActionVisibility(boolean emoji, boolean translate, boolean hide, boolean recall, boolean delete) {
+        private ActionVisibility(boolean emoji, boolean translate, boolean vietnamese, boolean hide,
+                boolean recall, boolean delete) {
             showEmojiBar = emoji;
-            showTranslateVi = translate;
+            showTranslateVi = translate && !vietnamese; // Dịch Việt sang Việt chỉ cho ra câu vô nghĩa.
             showTranslateEn = translate;
             showHideTranslation = hide;
             showRecall = recall;
@@ -59,7 +65,13 @@ public final class MessageActionBottomSheet {
         boolean recall = canModify && !"CALL".equals(type)
                 && meId != null && meId.equals(message.getSenderId())
                 && nowMs - message.getCreatedAt() < RECALL_WINDOW_MS;
-        return new ActionVisibility(canModify, translate, translate && hasActiveTranslation, recall, sent);
+        return new ActionVisibility(canModify, translate, translate && isVietnamese(message.getText()),
+                translate && hasActiveTranslation, recall, sent);
+    }
+
+    /** Có chữ mang dấu tiếng Việt. Bỏ "é" vì tiếng Anh cũng dùng (café); chữ không dấu thì vẫn để người dùng tự chọn. */
+    private static boolean isVietnamese(@NonNull String text) {
+        return VIETNAMESE_LETTER.matcher(Normalizer.normalize(text, Normalizer.Form.NFC)).find();
     }
 
     @Nullable public static BottomSheetDialog show(
@@ -68,7 +80,7 @@ public final class MessageActionBottomSheet {
             boolean hasActiveTranslation, @NonNull Listener listener) {
         ActionVisibility actions = computeVisibility(message, meId, readOnly, isBlocked,
                 hasActiveTranslation, System.currentTimeMillis());
-        if (!actions.showEmojiBar && !actions.showTranslateVi && !actions.showRecall && !actions.showDeleteForMe) {
+        if (!actions.showEmojiBar && !actions.showTranslateEn && !actions.showRecall && !actions.showDeleteForMe) {
             return null; // Không mở bảng trống cho tin chưa gửi.
         }
 

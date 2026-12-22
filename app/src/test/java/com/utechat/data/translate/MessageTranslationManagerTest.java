@@ -134,6 +134,29 @@ public class MessageTranslationManagerTest {
     }
 
     @Test
+    public void translatesEachLineSeparatelyAndReplacesFlattenedCache() {
+        fakeTranslator.downloadedModels.add("en");
+        fakeTranslator.downloadedModels.add("vi");
+        MessageTranslationEntity old = new MessageTranslationEntity();
+        old.setMessageKey("cid-lines");
+        old.setTargetLang("en");
+        old.setTranslatedText("one flattened line");
+        inMemoryCache.put("cid-lines|en", old);
+
+        List<MessageTranslationManager.TranslationUpdate> updates = new ArrayList<>();
+        MessageEntity message = msg("cid-lines", "TEXT", "xin chào\n\nbạn khỏe không");
+        manager.translateMessage(message, "en", false, updates::add);
+
+        assertEquals(2, fakeTranslator.translateCalls); // Dòng trống không gọi bộ dịch.
+        String result = updates.get(updates.size() - 1).translatedText;
+        assertEquals(3, result.split("\n", -1).length);
+        assertEquals(result, inMemoryCache.get("cid-lines|en").getTranslatedText());
+
+        manager.translateMessage(message, "en", false, updates::add);
+        assertEquals(2, fakeTranslator.translateCalls); // Lần sau dùng lại cache.
+    }
+
+    @Test
     public void cellularPromptsConfirmationBeforeDownloadingAndDownloadsAfterConfirm() {
         networkState.set(MessageTranslationManager.NetworkState.CELLULAR_METERED);
         MessageEntity message = msg("cid-cell", "TEXT", "Good morning");

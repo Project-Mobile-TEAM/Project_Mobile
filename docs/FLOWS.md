@@ -365,7 +365,8 @@ sequenceDiagram
 ```
 
 **Quy tắc Dịch tin nhắn:**
-- **Không dùng nhận diện ngôn ngữ động (D-13):** Do tin nhắn chat ngắn thường gây nhận diện sai (ví dụ "ok", "alo", từ viết tắt), app cung cấp trực tiếp 2 lựa chọn rõ ràng trên menu: "Dịch sang tiếng Việt" (`VI`) và "Dịch sang tiếng Anh` (`EN`).
+- **Không dùng nhận diện ngôn ngữ động (D-13):** Do tin nhắn chat ngắn thường gây nhận diện sai (ví dụ "ok", "alo", từ viết tắt), app cung cấp trực tiếp 2 lựa chọn rõ ràng trên menu: "Dịch sang tiếng Việt" (`VI`) và "Dịch sang tiếng Anh` (`EN`). Riêng tin có chữ mang dấu tiếng Việt thì ẩn "Dịch sang tiếng Việt".
+- **Tin nhiều dòng:** dịch từng dòng rồi ghép lại, vì ML Kit bỏ dấu xuống dòng làm các câu dính nhau.
 - **Giao diện bản dịch (D-14):** Hiển thị ngay bên dưới bong bóng chat của tin nhắn gốc, có nhãn "Đã dịch" và nút bấm "Ẩn bản dịch" để thu gọn lại bất cứ lúc nào.
 - **Tiến độ tải gói mô hình (D-15):** Hiển thị thanh tiến trình bất định (indeterminate progress bar), tuyệt đối không tính % ảo gây hiểu lầm cho người dùng. Tự động tải khi có Wi-Fi, hiển thị hộp thoại xác nhận khi đang dùng dữ liệu di động (4G/5G).
 
