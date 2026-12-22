@@ -55,8 +55,14 @@ cd /opt/utechat/otp-local && sudo watch -n 2 'tail -n +1 $(ls -t *.txt | head -1
 ```
 
 ## 5. CI/CD (GitHub Actions)
-`.github/workflows/backend-deploy.yml`: push vào `main` có đổi `backend/**` → build jar → scp → restart → kiểm `/api/health/ready`.
-Thêm secrets (repo → Settings → Secrets and variables → Actions): `EC2_HOST` (Elastic IP), `EC2_USER` (`ubuntu`), `EC2_SSH_KEY` (toàn bộ nội dung `.pem`).
+`.github/workflows/backend-deploy.yml`: push vào `main` có đổi `backend/**` → test + build jar → scp → restart → kiểm `/api/health/ready`.
+`.github/workflows/ci.yml`: push nhánh nào cũng chạy test Android + backend và lưu APK debug (tab Actions → Artifacts); không cần secret.
+
+Secrets (repo → Settings → Secrets and variables → Actions):
+- `EC2_SSH_KEY` (bắt buộc): toàn bộ nội dung file `.pem`, gồm cả dòng BEGIN/END.
+- `EC2_HOST`, `EC2_USER` (chỉ khi đổi server): mặc định `16.178.116.241` và `ubuntu`.
+
+Mật khẩu Supabase, `JWT_SECRET`, `TOTP_ENCRYPTION_KEY`, `COTURN_*` nằm ở `/opt/utechat/.env` trên server, không đưa lên GitHub.
 Cổng 22 phải cho GitHub runner vào (IP đổi liên tục): mở 22 cho `0.0.0.0/0` chỉ với key-auth, hoặc bỏ CI và deploy tay theo bước 3.
 
 ## Coturn (gọi thoại khác mạng)
