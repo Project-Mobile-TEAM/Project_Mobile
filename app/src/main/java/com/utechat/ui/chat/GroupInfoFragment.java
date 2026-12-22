@@ -62,9 +62,6 @@ public class GroupInfoFragment extends Fragment {
         binding.rowRename.chevron.setVisibility(View.VISIBLE);
         binding.rowRename.getRoot().setOnClickListener(v -> showRename());
         row(binding.rowPhoto, R.drawable.ic_camera, getString(R.string.group_change_photo), false);
-        // ic_camera vốn màu trắng cho huy hiệu nên phải tô lại trên nền xám.
-        binding.rowPhoto.icon.setImageTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(requireContext(), R.color.ute_avatar_text)));
         binding.rowPhoto.chevron.setVisibility(View.VISIBLE);
         View.OnClickListener pick = v -> pickPhoto.launch(new PickVisualMediaRequest.Builder()
                 .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build());
@@ -159,6 +156,9 @@ public class GroupInfoFragment extends Fragment {
             int red = ContextCompat.getColor(requireContext(), R.color.ute_error);
             row.title.setTextColor(red);
             row.icon.setImageTintList(ColorStateList.valueOf(red));
+        } else {
+            // Vài icon có màu cố định (bút chì, máy ảnh) nên phải tô lại để thấy rõ trên cả nền sáng và tối.
+            row.icon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.ute_avatar_text)));
         }
     }
 
